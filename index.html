@@ -198,7 +198,8 @@ select.dev-select{width:100%;min-height:50px;border:1.5px solid var(--line);bord
   aside{flex:1 1 auto;width:auto;border-inline-end:0;border-top:1px solid var(--line)}
   .tabs{padding:10px 12px 0}
   .panel-body{padding:12px}
-  .toolbar{top:auto;bottom:46px;inset-inline-start:8px;max-width:calc(100% - 16px);gap:4px;justify-content:center}
+  .toolbar{top:8px;bottom:auto;inset-inline-start:8px;max-width:calc(100% - 72px);gap:4px;justify-content:flex-start}
+  #parksBtn,#plotsBtn,#spinBtn,#nightBtn,#navBtn{display:none}
   .pill{min-height:30px;padding:4px 8px;font-size:11px;gap:4px}
   .pill svg{display:none}
   .seg{padding:2px}
@@ -394,14 +395,14 @@ var RAW=[
 ["אלמוג ברוכים", "אלמוג ברוכים", "חפירה ודיפון", 4, "", -68, -64, 0],
 ["אלקטרה אלעד", "אלקטרה השקעות", "יש היתר", 7, "", -36, -64, 0],
 ["אפי באלעד (120-124)", "אפי קפיטל", "יש היתר", 5, "מגרשים 120-124", -4, -64, 0],
-["אפי באלעד (4, 5)", "אפי קפיטל", "יש היתר", 4, "מגרשים 4, 5", 28, -64, 0],
+["אפי באלעד (4, 5)", "אפי קפיטל", "יש היתר", 4, "מגרשים 4, 5", 44, -36, 0],
 ["ארקדה", "י.ד. ברזאני", "בבנייה", 9, "", 62, -64, 0],
 ["הדס אלעד (110-113)", "הדס קפיטל", "אין מידע", 4, "מגרשים 110-113", 96, -64, 0],
 ["הדס אלעד (16-18)", "הדס קפיטל וגילת", "יש היתר", 6, "מגרשים 16-18", -100, -64, 0],
 ["השדרה", "גלנור", "חפירה ודיפון", 4, "", -66, -36, 0],
 ["טרקלין אלעד", "י.ד. ברזאני", "בבנייה", 3, "", -30, -36, 0],
 ["לוינשטיין נתיב", "משולם לוינשטיין", "בבנייה", 3, "", 6, -36, 0],
-["מעלות הנשיא", "גיא ודורון לוי", "אוכלס", 3, "", 44, -36, 0],
+["מעלות הנשיא", "גיא ודורון לוי", "אוכלס", 3, "", 30, -64, 0],
 ["מרום אלעד", "אפרידר", "יש היתר", 5, "", 84, -8, 0],
 ["פסגות אור", "רן אור הנדסה", "בבנייה", 3, "מגרשים 114-116", -104, -8, 0],
 ["רחביה - השלב החדש", "שובל ברוך", "יש היתר", 8, "", -70, -8, 0],
@@ -425,12 +426,12 @@ var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var wrap=document.getElementById("scene");
 var scene=new THREE.Scene();
 scene.background=new THREE.Color(0xcfe9f2);
-scene.fog=new THREE.Fog(0xcfe9f2,620,1500);
+scene.fog=new THREE.Fog(0xcfe9f2,760,1700);
 var camera=new THREE.PerspectiveCamera(44,1,.1,1400);
-var HOME={target:new THREE.Vector3(0,0,-6),pos:new THREE.Vector3(4,122,184)};
+var HOME={target:new THREE.Vector3(0,0,-4),pos:new THREE.Vector3(2,86,134)};
 function homePos(){
   var a=(wrap.clientWidth||1)/Math.max(1,wrap.clientHeight||1);
-  var k=a<0.75?1.42:(a<1.05?1.28:(a<1.4?1.1:1));
+  var k=a<0.75?1.5:(a<1.05?1.32:(a<1.4?1.12:1));
   return HOME.pos.clone().multiplyScalar(k);
 }
 camera.position.copy(HOME.pos);
@@ -481,14 +482,14 @@ var BOULEVARD_Z=24;
 var ROUNDABOUT_X=[-92,-46,0,46,92];
 var STREET_Z=[-78,-50,-22,BOULEVARD_Z,74];
 var STREET_X=ROUNDABOUT_X.concat([-120,120]);
-var PARK_RECTS=[[-106,54,26,30],[40,54,36,30],[96,54,34,30],[-106,-36,20,20],[102,-36,24,20],[84,54,0,0]];
+var PARK_RECTS=[[-106,52,22,24],[104,52,24,24],[-106,-36,18,18],[106,-36,20,18]];
 PARK_RECTS=PARK_RECTS.filter(function(r){return r[2]>0;});
 var world=new THREE.Group();scene.add(world);
 var ground=new THREE.Mesh(new THREE.CircleGeometry(760,64),
-  new THREE.MeshStandardMaterial({color:0xa9d6a4,roughness:1}));
+  new THREE.MeshStandardMaterial({color:0x8fbf8a,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;world.add(ground);
 var cityBase=new THREE.Mesh(new THREE.BoxGeometry(268,.5,188),
-  new THREE.MeshStandardMaterial({color:0xe9ecd9,roughness:1}));
+  new THREE.MeshStandardMaterial({color:0xe2e5cb,roughness:1}));
 cityBase.position.set(0,0,-2);cityBase.receiveShadow=true;world.add(cityBase);
 for(var h=0;h<14;h++){
   var hill=new THREE.Mesh(new THREE.SphereGeometry(52+rnd()*58,20,14),
@@ -512,18 +513,18 @@ STREET_Z.forEach(function(z){
   flatBox(258,6.4,0,z,roadMat2);
 });
 STREET_X.forEach(function(x){flatBox(6.4,182,x,-2,roadMat2);});
-flatBox(258,12.5,0,BOULEVARD_Z,roadMat,.42);                 /* the boulevard */
+flatBox(258,14,0,BOULEVARD_Z,roadMat,.42);                 /* the boulevard */
 flatBox(258,2.2,0,BOULEVARD_Z-7.4,walkMat,.4);
 flatBox(258,2.2,0,BOULEVARD_Z+7.4,walkMat,.4);
 var islandMat=new THREE.MeshStandardMaterial({color:0x74c785,roughness:1});
 var ringLineMat=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
 ROUNDABOUT_X.forEach(function(x){
-  var ring=new THREE.Mesh(new THREE.RingGeometry(6.4,11,44),roadMat);
+  var ring=new THREE.Mesh(new THREE.RingGeometry(7.6,13,48),roadMat);
   ring.rotation.x=-Math.PI/2;ring.position.set(x,.56,BOULEVARD_Z);
   ring.receiveShadow=true;roadsGroup.add(ring);
-  var line=new THREE.Mesh(new THREE.RingGeometry(10.4,10.85,44),ringLineMat);
+  var line=new THREE.Mesh(new THREE.RingGeometry(12.3,12.8,48),ringLineMat);
   line.rotation.x=-Math.PI/2;line.position.set(x,.6,BOULEVARD_Z);roadsGroup.add(line);
-  var island=new THREE.Mesh(new THREE.CylinderGeometry(6.4,6.7,.7,36),islandMat);
+  var island=new THREE.Mesh(new THREE.CylinderGeometry(7.6,7.9,.8,40),islandMat);
   island.position.set(x,.62,BOULEVARD_Z);island.castShadow=true;island.receiveShadow=true;
   roadsGroup.add(island);
 });
@@ -564,7 +565,7 @@ PARK_RECTS.forEach(function(r){
 ROUNDABOUT_X.forEach(function(x){
   treeSpots.push([x,BOULEVARD_Z,1.5]);
   for(var ti=0;ti<7;ti++){var ta=ti/7*Math.PI*2;
-    treeSpots.push([x+Math.cos(ta)*4.4,BOULEVARD_Z+Math.sin(ta)*4.4,.8+rnd()*.35]);}
+    treeSpots.push([x+Math.cos(ta)*5.4,BOULEVARD_Z+Math.sin(ta)*5.4,.9+rnd()*.35]);}
 });
 for(var tx=-122;tx<=122;tx+=8.5){
   if(ROUNDABOUT_X.some(function(x){return Math.abs(tx-x)<13;}))continue;
@@ -590,7 +591,7 @@ function blocked(x,z){
   for(var i=0;i<STREET_Z.length;i++)if(Math.abs(z-STREET_Z[i])<(STREET_Z[i]===BOULEVARD_Z?10.5:6.2))return true;
   for(var j=0;j<STREET_X.length;j++)if(Math.abs(x-STREET_X[j])<6.2)return true;
   for(var k=0;k<ROUNDABOUT_X.length;k++)
-    if(Math.hypot(x-ROUNDABOUT_X[k],z-BOULEVARD_Z)<14.5)return true;
+    if(Math.hypot(x-ROUNDABOUT_X[k],z-BOULEVARD_Z)<16)return true;
   for(var q=0;q<PARK_RECTS.length;q++){var r=PARK_RECTS[q];
     if(Math.abs(x-r[0])<r[2]/2+3.4&&Math.abs(z-r[1])<r[3]/2+3.4)return true;}
   for(var p2=0;p2<PROJECTS.length;p2++){var pr=PROJECTS[p2];
@@ -598,9 +599,9 @@ function blocked(x,z){
   return false;
 }
 var bgSpots=[];
-for(var bx=-124;bx<=124;bx+=7.5)for(var bz=-88;bz<=84;bz+=7.5){
+for(var bx=-126;bx<=126;bx+=6.9)for(var bz=-90;bz<=86;bz+=6.9){
   var jx=bx+(rnd()-.5)*2.4,jz=bz+(rnd()-.5)*2.4;
-  if(blocked(jx,jz)||rnd()<.07)continue;
+  if(blocked(jx,jz)||rnd()<.03)continue;
   bgSpots.push([jx,jz]);
 }
 var bgPalette=[0xe8dcc8,0xdcc7a8,0xe3e0d4,0xd8cfc0,0xcdbfa9,0xe6d3b3,0xd9d2c4,0xcbb59a];
@@ -1110,7 +1111,8 @@ function projectLabels(){
         var lw=p.label.offsetWidth||110;
         var lx=THREE.MathUtils.clamp((v3.x*.5+.5)*w,lw/2+3,w-lw/2-3);
         var ly=((-v3.y*.5+.5)*h);
-        if(w<560&&state.selected!==p.id&&(ly>h-155||(lx<82&&ly<215)))show=false;
+        if(state.selected!==p.id&&lx<80&&ly<300)show=false;
+        if(w<560&&state.selected!==p.id&&(ly>h-155||ly<118))show=false;
         for(var pi=0;pi<placed.length;pi++){
           var r=placed[pi];
           if(Math.abs(lx-r[0])<(lw+r[2])/2+4&&Math.abs(ly-r[1])<30){
