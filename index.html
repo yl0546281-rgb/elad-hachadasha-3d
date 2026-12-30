@@ -2051,8 +2051,8 @@ function angLerp(a,b,t){let d=b-a; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.P
 function moveCars(dt){
   movers.forEach((m,mi)=>{
     // האטה לפני פנייה חדה ובמרווח מהרכב שלפנים — בהדרגה, אף פעם לא עצירה
-    m.curve.getPointAt(Math.min(1,m.dist/m.len),_p);
-    m.curve.getPointAt(Math.min(1,(m.dist+16)/m.len),_q);
+    m.curve.getPointAt(Math.max(0,Math.min(1,m.dist/m.len)),_p);
+    m.curve.getPointAt(Math.max(0,Math.min(1,(m.dist+16)/m.len)),_q);
     const aheadYaw=Math.atan2(_q.x-_p.x,_q.z-_p.z);
     let dy=aheadYaw-m.yaw; while(dy>Math.PI)dy-=2*Math.PI; while(dy<-Math.PI)dy+=2*Math.PI;
     let target=m.base;
@@ -2070,9 +2070,10 @@ function moveCars(dt){
       m.fromP.copy(m.c.position); m.fromYaw=m.yaw; m.blend=1;
       newRoute(m,m.endNode,m.endPrev);
     }
-    const u=Math.min(1,m.dist/m.len);
+    m.dist=Math.max(0,m.dist);
+    const u=Math.max(0,Math.min(1,m.dist/m.len));
     m.curve.getPointAt(u,_p);
-    m.curve.getPointAt(Math.min(1,(m.dist+4)/m.len),_q);
+    m.curve.getPointAt(Math.max(0,Math.min(1,(m.dist+4)/m.len)),_q);
     const tyaw=Math.atan2(_q.x-_p.x,_q.z-_p.z);
     m.yaw=angLerp(m.yaw,tyaw,dt*2.6);
     if(m.blend>0){ m.blend=Math.max(0,m.blend-dt/1.1);
@@ -2268,7 +2269,7 @@ function ready(){ $('loading').style.opacity=0; setTimeout(()=>$('loading').remo
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 let lastT=performance.now();
 function loop(now){
-  requestAnimationFrame(loop); const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
+  requestAnimationFrame(loop); const dt=Math.max(0,Math.min(.05,(now-lastT)/1000)); lastT=now;
   moveCars(dt);
   if(anim){let k=Math.min(1,(now-anim.t0)/anim.d); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     cam.position.lerpVectors(anim.p0,anim.p1,k); ctl.target.lerpVectors(anim.t0v,anim.t1,k); if(k>=1) anim=null;}
