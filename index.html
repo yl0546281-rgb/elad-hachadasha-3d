@@ -252,6 +252,34 @@ body.panel-collapsed #collapseBtn{right:14px}
   body.panel-collapsed .bar{left:8px;max-width:none}
   body.panel-collapsed .tools{right:auto}
 }
+
+/* ===== תיקוני ממשק: סרגל, נסיעה, התקדמות ===== */
+.destRow{display:flex;gap:8px;align-items:stretch}
+.destRow input{flex:1;min-width:0}
+#destGo{flex:none;border:0;background:#E8742A;color:#fff;font:600 16px Rubik;padding:0 22px;border-radius:12px;cursor:pointer}
+#destGo:hover{background:#d5661f}
+.destErr{display:none;margin-top:8px;background:rgba(220,60,40,.18);border:1px solid rgba(255,150,130,.55);color:#ffd9d2;font:500 14px Rubik;padding:8px 12px;border-radius:10px}
+.destErr.on{display:block}
+.drv{flex-wrap:wrap;justify-content:center;max-width:min(560px,94vw);border-radius:20px}
+.drv .prog{order:3;flex:1 1 100%;height:7px;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden}
+.drv .prog i{display:block;height:100%;width:0;background:#E8742A;border-radius:99px;transition:width .3s linear}
+body.free .drv .prog{display:none}
+/* סרגל לא חופף כרטיס/רשימה: במסך צר יורד לתחתית, בשטח המפה בלבד */
+@media (max-width:1400px) and (min-width:761px){
+  .bar{top:auto;bottom:16px;left:calc((100vw - 358px)/2);transform:translateX(-50%);max-width:calc(100vw - 560px)}
+  body.panel-collapsed .bar{left:50%;max-width:calc(100vw - 210px)}
+  .hint{bottom:86px}
+}
+@media (max-width:1100px) and (min-width:761px){
+  .bar{max-width:calc(100vw - 470px);padding:5px}
+  .bar button{padding:6px 9px;font-size:12.5px}
+  body.panel-collapsed .bar{max-width:calc(100vw - 170px)}
+}
+@media (max-width:760px){
+  .bar{top:54px;flex-wrap:nowrap;justify-content:flex-start}
+  #card{top:112px}
+  .drv{bottom:22px}
+}
 </style>
 </head>
 <body class="panel-collapsed">
@@ -286,7 +314,7 @@ body.panel-collapsed #collapseBtn{right:14px}
   </div>
   <div class="pane" id="t-l">
     <h3>צבע הבניינים</h3>
-    <div class="seg" id="colMode"><button class="on" data-m="dev">לפי יזם</button><button data-m="stage">לפי שלב</button><button data-m="white">לבן</button></div>
+    <p class="note">הצבע נבחר בסרגל העליון: לפי יזם, לפי שלב או לבן.</p>
     <div id="legend" style="margin-top:8px"></div>
     <h3>תוויות</h3>
     <label class="chk"><input type="checkbox" id="labOn" checked> שמות הפרויקטים</label>
@@ -306,9 +334,9 @@ body.panel-collapsed #collapseBtn{right:14px}
   <button class="tg" id="tDrive">נסיעה לכתובת</button>
 </div>
 <div class="dest" id="dest"><div class="dh"><b>לאן נוסעים?</b><button id="destX" aria-label="סגירה">×</button></div>
-  <input id="destQ" placeholder="רחוב ומספר, או שם של פרויקט" autocomplete="off"><div id="destHits"></div></div>
+  <div class="destRow"><input id="destQ" placeholder="רחוב ומספר, או שם של פרויקט" autocomplete="off"><button id="destGo" type="button">סע</button></div><div class="destErr" id="destErr" role="alert"></div><div id="destHits"></div></div>
 <div class="nav" id="nav"><div class="ic" id="navIc"></div><div><div class="d" id="navD"></div><div class="t" id="navT"></div><div class="cur" id="navCur"></div></div></div>
-<div class="drv" id="drv"><span id="drvTxt"></span><button id="drvStop">עצירה</button></div>
+<div class="drv" id="drv"><span id="drvTxt"></span><button id="drvStop">עצירה</button><div class="prog" id="drvProg"><i id="drvProgFill"></i></div></div>
 <div class="pads" id="pads"><span></span><button data-k="up">▲</button><span></span><button data-k="right">▶</button><button data-k="down">▼</button><button data-k="left">◀</button></div>
 
 <div class="tools">
@@ -1726,9 +1754,8 @@ function legend(){
   else if(state.col==='dev') el.innerHTML='<p class="note">כל יזם בצבע משלו. הרשימה המלאה בלשונית "סינון".</p>';
   else el.innerHTML='';
 }
-document.querySelectorAll('#colMode button').forEach(b=>b.onclick=()=>setCol(b.dataset.m));
 const needle=$('needle');
-function setCol(m){state.col=m;document.querySelectorAll('#colMode button,#bar .grp button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));paint();}
+function setCol(m){state.col=m;document.querySelectorAll('#bar .grp button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));paint();}
 document.querySelectorAll('#bar .grp button').forEach(b=>b.onclick=()=>setCol(b.dataset.m));
 $('tLots').onclick=()=>{$('lotOn').checked=!$('lotOn').checked;$('tLots').classList.toggle('on',$('lotOn').checked);};
 $('lotOn').onchange=()=>$('tLots').classList.toggle('on',$('lotOn').checked);
@@ -2179,7 +2206,7 @@ function beginDrive(mode,txt){
   drive.mode=mode; drive.car=makeCar(0xE8742A); drive.car.userData.beam.visible=NIGHT.on; scene.add(drive.car);
   cam.near=1.5; cam.far=3500; cam.updateProjectionMatrix();
   document.body.classList.add('driving'); document.body.classList.toggle('free',mode==='free'); lastNav='';
-  ctl.enabled=false; $('drvTxt').innerHTML=txt; $('drv').classList.add('on');
+  ctl.enabled=false; $('drvTxt').innerHTML=txt; $('drvProgFill').style.width='0%'; $('drv').classList.add('on');
   $('pads').classList.toggle('on',mode==='free'); $('card').classList.remove('on');
   if(innerWidth<760) $('side').classList.remove('open');
 }
@@ -2211,21 +2238,31 @@ function freeDrive(){
   const n=nearestNode(ctl.target.x,ctl.target.z); const j=ADJ[n].length?ADJ[n][0]:n;
   drive.car.position.set(nx[n],0,nz[n]); drive.yaw=Math.atan2(nx[j]-nx[n],nz[j]-nz[n]); drive.speed=0;
 }
-function openDest(){ stopDrive(true); $('dest').classList.add('on'); $('destQ').value=''; $('destHits').innerHTML='<p>לדוגמה: חגי 5, רבי אלעזר בן יעקב 12, ארקדה</p>'; setTimeout(()=>$('destQ').focus(),50); if(innerWidth<760) $('side').classList.remove('open'); }
+function openDest(){ stopDrive(true); $('dest').classList.add('on'); $('destQ').value=''; destErr(''); $('destHits').innerHTML='<p>לדוגמה: חגי 5, רבי אלעזר בן יעקב 12, ארקדה</p>'; setTimeout(()=>$('destQ').focus(),50); if(innerWidth<760) $('side').classList.remove('open'); }
 function closeDest(){ $('dest').classList.remove('on'); }
 $('tDrive').onclick=()=>$('dest').classList.contains('on')?closeDest():openDest();
 $('destX').onclick=closeDest;
 function projBld(pi){ const p=PR[pi]; let best=p.blds[0],bd=1e9; p.blds.forEach(b=>{const d=b.c.distanceTo(p.c); if(d<bd){bd=d;best=b;}}); return BL.indexOf(best); }
+function destErr(msg){const e=$('destErr'); e.textContent=msg; e.classList.toggle('on',!!msg);}
+function goDest(){
+  const v=$('destQ').value;
+  if(norm(v).length<2){destErr('כתבו כתובת או שם של פרויקט, ואז לחצו סע. לדוגמה: חגי 5'); $('destQ').focus(); return;}
+  const f=$('destHits').querySelector('button');
+  if(f){destErr(''); f.click();}
+  else destErr('לא נמצאה כתובת כזאת. נסו רק את שם הרחוב, או שם של פרויקט.');
+}
+$('destGo').onclick=goDest;
 $('destQ').oninput=()=>{
+  destErr('');
   const h=$('destHits'); h.innerHTML=''; const v=$('destQ').value; if(norm(v).length<2){h.innerHTML='<p>לדוגמה: חגי 5, רבי אלעזר בן יעקב 12, ארקדה</p>';return;}
   const {res,miss}=findPlaces(v); if(miss) h.innerHTML=miss.replace('class="note"','');
   res.slice(0,12).forEach(([i,t],k)=>{ const b=document.createElement('button'); if(k===0) b.className='f';
     const sub=i<0?PR[-1-i].dev:PR[BL[i].p].name;
     b.innerHTML=`<span>${t}<small>${sub}</small></span><span class="gob">נסיעה</span>`;
     b.onclick=()=>{ closeDest(); driveTo(i<0?projBld(-1-i):i); }; h.appendChild(b); });
-  if(!res.length) h.innerHTML='<p>לא נמצא. נסו רק את שם הרחוב, או שם של פרויקט.</p>';
+  if(!res.length){h.innerHTML=''; destErr('לא נמצאה כתובת כזאת. נסו רק את שם הרחוב, או שם של פרויקט.');}
 };
-$('destQ').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const f=$('destHits').querySelector('button'); if(f) f.click(); } if(e.key==='Escape') closeDest(); });
+$('destQ').addEventListener('keydown',e=>{ if(e.key==='Enter') goDest(); if(e.key==='Escape') closeDest(); });
 addEventListener('keydown',e=>{if(drive.mode==='free'){const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[e.key]; if(k){drive.keys[k]=true;e.preventDefault();e.stopImmediatePropagation();}}},true);
 addEventListener('keyup',e=>{const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[e.key]; if(k) drive.keys[k]=false;});
 document.querySelectorAll('#pads button').forEach(b=>{const k=b.dataset.k;
@@ -2240,8 +2277,10 @@ function updateDrive(dt){
     drive.car.position.copy(p); drive.car.rotation.y=drive.yaw; camFollow(p,drive.yaw,dt);
     const tot=drive.cum[drive.cum.length-1], o=navInfo(drive.t*tot); showNav(o);
     const sec=o.rem/8.3, eta=new Date(Date.now()+sec*1000);
-    const txt=`<b>${Math.max(1,Math.round(sec/60))} דק'</b> · ${fmtD(o.rem)} · הגעה ${eta.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}<span class="hm"> · אל ${drive.ad}</span>`;
+    const pct=Math.min(100,Math.round(drive.t*100));
+    const txt=`נותרו <b>${fmtD(o.rem)}</b> · כ־${Math.max(1,Math.round(sec/60))} דק' · הגעה ${eta.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})} · ${pct}%<span class="hm"> · אל ${drive.ad}</span>`;
     if($('drvTxt').innerHTML!==txt) $('drvTxt').innerHTML=txt;
+    $('drvProgFill').style.width=pct+'%';
     if(drive.t>=1){const i=drive.target; stopDrive(true); selectBuilding(i,false); flyTo(BL[i].c,260,1.0,curAz());}
   } else {
     const k=drive.keys; const acc=k.up?9:k.down?-12:(-Math.sign(drive.speed)*4);
