@@ -7,7 +7,7 @@
 <meta name="claude:search" content="מפה תלת-ממדית אינטראקטיבית של שכונה חדשה בעיר, עם בניינים, כבישים, כיכרות ופארקים. אפשר לסובב ולקרב, לחפש כתובת, לעבור למצב לילה ולצאת לנסיעה מונחית עם הוראות פנייה כמו באפליקציית ניווט.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMzIiIGZpbGw9IiNFODc0MkEiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNCAxNCkgc2NhbGUoMS41KSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxMWw5LTcgOSA3Ii8+PHBhdGggZD0iTTUgMTB2MTBoMTRWMTAiLz48cGF0aCBkPSJNMTAgMjB2LTVoNHY1Ii8+PC9nPjwvc3ZnPgo=">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--or:#E8742A;--or2:#FFF3E8;--ink:#1F2A37;--mut:#5E6B7A;--line:#E4E1DA;--bg:#F7F5F1;--w:#fff}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -217,9 +217,44 @@ body.panel-collapsed .tools{right:14px}
 .tools{transition:right .32s ease}
 @media (max-width:1250px) and (min-width:761px){.bar{left:calc((100vw - 358px)/2);transform:translateX(-50%);top:76px;bottom:auto;margin-left:0;max-width:calc(100vw - 382px)}}
 @media (max-width:760px){#collapseBtn{display:none}.bar{left:8px;right:8px;max-width:none;border-radius:16px}.lab{font-size:11px}}
+
+/* ===== שדרוג עיצובי 2: כותרת, פקדים, גופן, הסתייגות ===== */
+header{height:52px;padding:0 14px}
+.brand{gap:8px}.brand .dot{width:32px;height:32px;border-radius:9px;font:600 16px Rubik}
+.brand b{font:600 15px Rubik}.brand small{font-size:12px}
+h1{font:600 clamp(17px,2vw,22px)/1.1 Rubik;letter-spacing:.1px}
+.wa{padding:7px 13px;font-size:14px;font-weight:600;box-shadow:0 5px 14px rgba(232,116,42,.22)}
+aside{top:64px}#card{top:64px}.bar{top:64px}#collapseBtn{top:74px}
+.tabs button{font-weight:600}.pane h3{font-weight:600}.seg button{font-weight:600}
+.item{font-weight:500}.item b{font-weight:600}.chk{font-weight:400}
+.tools{background:var(--glass);backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--glass-line);box-shadow:var(--soft-shadow);border-radius:999px;padding:8px 7px;gap:5px}
+.tools small{display:none}
+.tools button{width:36px;height:36px;box-shadow:none;border:0;background:transparent}
+.tools button:hover{background:rgba(232,116,42,.12)}
+.tools .compass{width:42px;height:42px}
+.tools .row{gap:4px}
+.lab{transition:opacity .25s ease;will-change:transform,opacity}
+.disc{bottom:10px;left:14px;font-size:12.5px;font-weight:500;color:#3f4a3c;background:rgba(255,255,255,.88);padding:5px 11px;box-shadow:0 4px 16px rgba(58,48,32,.14);border:1px solid rgba(255,255,255,.7)}
+@media (max-width:760px){
+  header{height:48px;padding:0 10px}.wa{padding:6px 11px;font-size:13px}
+  .bar{top:54px}.tools{bottom:72px;padding:6px 5px}.tools button{width:38px;height:38px}
+  .disc{display:block;bottom:6px;left:8px;font-size:11px;padding:4px 8px;max-width:62vw}
+  #card{top:104px}
+}
+
+/* תפריט צד נפתח */
+#collapseBtn{top:64px;right:358px;width:auto;height:40px;padding:0 16px;border-radius:999px;font:600 14px Heebo;color:var(--ink);display:flex;align-items:center;gap:7px;transition:right .32s ease,background .18s,color .18s}
+body.panel-collapsed #collapseBtn{right:14px}
+#collapseBtn:hover{background:#fff;color:var(--or)}
+@media (max-width:760px){
+  #collapseBtn{display:none}
+  body.panel-collapsed aside{transform:translateY(calc(100% - 58px))}
+  body.panel-collapsed .bar{left:8px;max-width:none}
+  body.panel-collapsed .tools{right:auto}
+}
 </style>
 </head>
-<body>
+<body class="panel-collapsed">
 <div id="loading">טוען את המפה…</div>
 <div id="scene"></div>
 <div id="labels"></div>
@@ -1424,7 +1459,9 @@ const wa=t=>`https://wa.me/${PHONE}?text=${encodeURIComponent(t)}`;
 document.getElementById('waTop').href=wa('שלום לייבי, ראיתי את המפה של אלעד החדשה ואשמח לשמוע פרטים');
 
 const M=window.MAP, PR=M.projects, BL=M.blds;
-const STAGES=[['אוכלס','#4E8F5A'],['בבנייה','#E8742A'],['חפירה ודיפון','#C9A227'],['יש היתר','#5B8DB8'],['אין מידע','#9AA3AD']];
+const STAGES=[['אוכלס','#6FA67B'],['בבנייה','#E08A52'],['חפירה ודיפון','#CBB26A'],['יש היתר','#7FA8C4'],['אין מידע','#A8B0B8']];
+// ריכוך צבעי פרויקטים לפלטה הרמונית (בקוד בלבד, הנתונים לא משתנים)
+PR.forEach(p=>{const c=new THREE.Color(p.col),hsl={};c.getHSL(hsl);c.setHSL(hsl.h,Math.min(hsl.s*.58,.42),Math.min(Math.max(hsl.l,.40),.56));p.col='#'+c.getHexString();});
 const STC=Object.fromEntries(STAGES);
 const cx=M.x0+M.W/2, cz=M.y0+M.H/2;            // מרכז המפה
 const X=x=>x-cx, Z=y=>y-cz;
@@ -1491,18 +1528,21 @@ const trees=new THREE.Group(); scene.add(trees);
     const st=11;
     for(let x=x0+4;x<x1;x+=st) for(let y=y0+4;y<y1;y+=st){
       const jx=x+(rnd()-.5)*st*.8, jy=y+(rnd()-.5)*st*.8;
-      if(rnd()<.72&&inside(jx,jy,P)) pts.push([X(jx),Z(jy),.7+rnd()*.7,rnd()]);
+      if(rnd()<.72&&inside(jx,jy,P)) pts.push([X(jx),Z(jy),.5+Math.pow(rnd(),1.4)*1.25,rnd(),rnd(),rnd()]);
     }
   });
   const crownG=new THREE.IcosahedronGeometry(3.4,1), trunkG=new THREE.CylinderGeometry(.35,.5,3,6);
   const crown=new THREE.InstancedMesh(crownG,new THREE.MeshLambertMaterial({color:0xffffff}),pts.length);
   const trunk=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x8a6a4f}),pts.length);
-  const o=new THREE.Object3D(), cs=[0x6f9f57,0x5c8f4c,0x7fb066,0x4f7f47].map(c=>new THREE.Color(c));
-  pts.forEach(([x,z,s,r],i)=>{
-    o.position.set(x,1.5*s,z);o.scale.setScalar(s);o.rotation.set(0,r*6,0);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
-    o.position.set(x,(3+2.6)*s,z);o.scale.set(s,s*1.15,s);o.updateMatrix();crown.setMatrixAt(i,o.matrix);crown.setColorAt(i,cs[Math.floor(r*4)]);
+  const o=new THREE.Object3D(), cs=[0x6f9f57,0x5c8f4c,0x86b06a,0x4f7f47,0x7aa95e,0x67975a,0x93b873,0x55854e].map(c=>new THREE.Color(c));
+  const crown2=new THREE.InstancedMesh(crownG,new THREE.MeshLambertMaterial({color:0xffffff}),pts.length);
+  const tc=[0x8a6a4f,0x7a5c42,0x96755a].map(c=>new THREE.Color(c));
+  pts.forEach(([x,z,s,r,r2,r3],i)=>{
+    o.position.set(x,1.5*s,z);o.scale.set(.8+r2*.5,s,.8+r3*.5);o.rotation.set(0,r*6,0);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);trunk.setColorAt(i,tc[Math.floor(r2*3)]);
+    o.position.set(x,(3+2.6)*s,z);o.scale.set(s*(.85+r2*.45),s*(.95+r3*.55),s*(.85+r3*.45));o.updateMatrix();crown.setMatrixAt(i,o.matrix);crown.setColorAt(i,cs[Math.floor(r*cs.length)]);
+    o.position.set(x+(r2-.5)*3.2*s,(3+4.1)*s,z+(r3-.5)*3.2*s);o.scale.setScalar(s*.55);o.rotation.set(0,r3*6,0);o.updateMatrix();crown2.setMatrixAt(i,o.matrix);crown2.setColorAt(i,cs[Math.floor(r3*cs.length)]);
   });
-  crown.castShadow=true; trees.add(trunk,crown);
+  crown.castShadow=true; crown2.castShadow=true; trees.add(trunk,crown,crown2);
 })();
 
 /* ---------- בניינים ---------- */
@@ -1626,8 +1666,28 @@ function place(d,v){tmp.copy(v).project(cam); if(tmp.z>1){d.style.visibility='hi
 function labels(){
   const showP=document.getElementById('labOn').checked, showL=document.getElementById('lotOn').checked;
   const dist=cam.position.distanceTo(ctl.target);
-  const near=dist<520||drive.mode;
-  PR.forEach(p=>{ if(!showP||!p.on||near||(innerWidth<760&&dist>1800&&state.selP!==PR.indexOf(p))){p.lab.style.display='none';return;} p.lab.style.display=''; place(p.lab,p.c); p.lab.style.transform='translate(-50%,-100%)'; });
+  const near=dist<430||drive.mode;
+  // קנה מידה לפי זום: רחוק = קטן ועדין, קרוב = מלא
+  const sc=dist>1700?.76:dist>1200?.84:dist>800?.92:1;
+  const cand=[];
+  PR.forEach((p,i)=>{ if(!showP||!p.on||near){p.lab.style.display='none';return;}
+    p.lab.style.display=''; place(p.lab,p.c);
+    if(p.lab.style.visibility==='hidden'){p.lab.style.display='none';return;}
+    const x=parseFloat(p.lab.style.left),y=parseFloat(p.lab.style.top);
+    if(x<-80||x>innerWidth+80||y<40||y>innerHeight+40){p.lab.style.display='none';return;}
+    cand.push({p,i,x,y,w:p.lab.offsetWidth*sc,h:p.lab.offsetHeight*sc,pri:(state.selP===i?0:1)+Math.hypot(x-innerWidth/2,y-innerHeight/2)/4000}); });
+  cand.sort((a,b)=>a.pri-b.pri);
+  const kept=[];
+  cand.forEach(o=>{
+    let placed=false;
+    for(const dy of [0,-20,20,-40,40,-60,60]){
+      const r={x1:o.x-o.w/2-3,x2:o.x+o.w/2+3,y1:o.y-o.h+dy-3,y2:o.y+dy+3};
+      if(kept.some(k=>r.x1<k.x2&&r.x2>k.x1&&r.y1<k.y2&&r.y2>k.y1)) continue;
+      kept.push(r); o.p.lab.style.opacity=dist>1700?.88:1;
+      o.p.lab.style.transform=`translate(-50%,-100%) translateY(${dy}px) scale(${sc})`; placed=true; break;
+    }
+    if(!placed) o.p.lab.style.display='none';   // חופפת בכל היסט: נעלמת עד שמתקרבים
+  });
   adrLabs.forEach(o=>{ const show=near&&o.b.on&&cam.position.distanceTo(o.v)<(drive.mode?320:700); if(!show){o.d.style.display='none';return;} o.d.style.display=''; place(o.d,o.v); o.d.style.transform='translate(-50%,-100%)'; });
   lotLabs.forEach(o=>{ if(!showL||dist>1100){o.d.style.display='none';return;} o.d.style.display=''; place(o.d,o.v); o.d.style.transform='translate(-50%,-50%)'; });
 }
@@ -1904,44 +1964,122 @@ glows.visible=false;
 poles.castShadow=true; scene.add(poles,heads,glows);
 
 /* ---------- רכבים ---------- */
-const CARC=[0xffffff,0xd9dde2,0x2e3640,0x9aa3ad,0xb23b3b,0x3d5f8f,0xe8e4da,0x1c1f24];
+const CARC=[0xf4f5f6,0xd7dbe0,0x39424e,0x9aa6b2,0xb8544a,0x4a6f96,0xe9e2d4,0x23272e,0x6d7f72,0x8a6f5c];
 const lampMat=new THREE.MeshBasicMaterial({color:0xfff6dc}), tailMat=new THREE.MeshBasicMaterial({color:0x8a1c1c});
 function makeCar(col){
-  const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.BoxGeometry(1.85,.75,4.4),new THREE.MeshLambertMaterial({color:col})); body.position.y=.75; body.castShadow=true; g.add(body);
-  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.65,.62,2.3),new THREE.MeshLambertMaterial({color:0x2a3340})); cab.position.set(0,1.42,-.2); g.add(cab);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.6,.08,2.0),new THREE.MeshLambertMaterial({color:col})); roof.position.set(0,1.76,-.25); g.add(roof);
-  const wg=new THREE.CylinderGeometry(.34,.34,.25,10); wg.rotateZ(Math.PI/2); const wm=new THREE.MeshLambertMaterial({color:0x1b1b1b});
-  [[-.9,1.35],[.9,1.35],[-.9,-1.35],[.9,-1.35]].forEach(([x,z])=>{const w=new THREE.Mesh(wg,wm);w.position.set(x,.34,z);g.add(w);});
-  [[-.6],[.6]].forEach(([x])=>{const h=new THREE.Mesh(new THREE.BoxGeometry(.35,.15,.05),lampMat);h.position.set(x,.85,2.21);g.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.35,.15,.05),tailMat);t.position.set(x,.85,-2.21);g.add(t);});
+  const g=new THREE.Group(), suv=Math.random()<.35, L=suv?4.6:4.45, H=suv?.92:.72;
+  const paint=new THREE.MeshLambertMaterial({color:col});
+  const glass=new THREE.MeshLambertMaterial({color:0x27313e});
+  const dark=new THREE.MeshLambertMaterial({color:0x1d2126});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.86,H,L),paint); body.position.y=.38+H/2; body.castShadow=true; g.add(body);
+  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.78,.16,1.15),paint); hood.position.set(0,.42+H,L/2-.55); hood.rotation.x=.10; g.add(hood);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.66,suv?.72:.58,2.25),glass); cab.position.set(0,.42+H+(suv?.36:.29),suv?-.35:-.28); cab.castShadow=true; g.add(cab);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.58,.07,suv?2.05:1.85),paint); roof.position.set(0,.48+H+(suv?.72:.58),suv?-.38:-.32); g.add(roof);
+  const grille=new THREE.Mesh(new THREE.BoxGeometry(1.25,.22,.06),dark); grille.position.set(0,.62,L/2+.01); g.add(grille);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.62,.17,.04),new THREE.MeshLambertMaterial({color:0xf2c230})); plate.position.set(0,.48,-L/2-.01); g.add(plate);
+  const wg=new THREE.CylinderGeometry(.35,.35,.26,14); wg.rotateZ(Math.PI/2);
+  const hg=new THREE.CylinderGeometry(.17,.17,.28,10); hg.rotateZ(Math.PI/2);
+  const hub=new THREE.MeshLambertMaterial({color:0xc9ced4});
+  [[-.88,1.42],[.88,1.42],[-.88,-1.42],[.88,-1.42]].forEach(([x,z])=>{
+    const w=new THREE.Mesh(wg,dark); w.position.set(x,.35,z); g.add(w);
+    const h=new THREE.Mesh(hg,hub); h.position.set(x,.35,z); g.add(h);});
+  [[-1],[1]].forEach(([sg])=>{
+    const mir=new THREE.Mesh(new THREE.BoxGeometry(.24,.13,.1),paint); mir.position.set(sg*1.02,.5+H,.72); g.add(mir);
+    const h=new THREE.Mesh(new THREE.BoxGeometry(.42,.14,.05),lampMat); h.position.set(sg*.62,.78,L/2+.02); g.add(h);
+    const t=new THREE.Mesh(new THREE.BoxGeometry(.42,.13,.05),tailMat); t.position.set(sg*.62,.82,-L/2-.02); g.add(t);});
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(5,14).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));
   beam.position.set(0,.08,8.5); beam.visible=false; g.add(beam); g.userData.beam=beam;
   return g;
 }
 const cars=new THREE.Group(); scene.add(cars);
 let seed2=11; const rnd2=()=>(seed2=(seed2*16807)%2147483647)/2147483647;
-// רכבים חונים
-for(let k=0;k<70;k++){const i=Math.floor(rnd2()*NP); if(nw[i]<6||nw[i]>10) continue;
-  const n2=ADJ[i][0]; if(n2===undefined) continue; const dx=nx[n2]-nx[i],dz=nz[n2]-nz[i],L=Math.hypot(dx,dz)||1; const side=rnd2()<.5?1:-1;
-  const c=makeCar(CARC[Math.floor(rnd2()*CARC.length)]); c.position.set(nx[i]-dz/L*side*(nw[i]-1.6),0,nz[i]+dx/L*side*(nw[i]-1.6)); c.rotation.y=Math.atan2(dx,dz); cars.add(c);}
-// רכבים בתנועה
+// רכבים בתנועה: מסלולים מוחלקים ארוכים על הכבישים הראשיים, בנתיב הימני.
+// בסוף מסלול נבנה מיד מסלול המשך מאותה נקודה ובאותו כיוון — בלי עצירה, בלי חזרה אחורה, בלי קפיצה הצידה.
 const movers=[];
-function walk(start,prev,len){const out=[start];let cur=start,pv=prev;
-  for(let k=0;k<len;k++){const nb=ADJ[cur].filter(j=>j!==pv&&!out.slice(-6).includes(j)); let nxt;
-    if(!nb.length) nxt=pv; else{ if(out.length>3){const a=out[out.length-4];const dx=nx[cur]-nx[a],dz=nz[cur]-nz[a];nb.sort((p,q)=>((nx[q]-nx[cur])*dx+(nz[q]-nz[cur])*dz)-((nx[p]-nx[cur])*dx+(nz[p]-nz[cur])*dz)+(rnd2()-.5)*1.2);} nxt=nb[0];}
-    if(nxt===undefined||nxt<0) break; pv=cur; cur=nxt; out.push(cur);} return out;}
-for(let k=0;k<22;k++){const s=Math.floor(rnd2()*NP); const nodes=walk(s,-1,1400); if(nodes.length<80) continue;
-  const curve=lanePath(nodes); const c=makeCar(CARC[Math.floor(rnd2()*CARC.length)]); cars.add(c);
-  movers.push({c,curve,len:curve.getLength(),t:rnd2(),v:8+rnd2()*4,dir:1});}
+const roadNodes=[]; for(let i=0;i<NP;i++) if(COMP[i]===bigC&&nw[i]>=6&&ADJ[i].length>=2) roadNodes.push(i);
+function walkRoute(start,prev,len){
+  const out=[start]; let cur=start,pv=prev;
+  for(let k=0;k<len;k++){
+    let cand=ADJ[cur].filter(j=>j!==pv);
+    if(!cand.length) break;
+    const live=cand.filter(j=>ADJ[j].length>1); if(live.length) cand=live;
+    const wide=cand.filter(j=>nw[j]>=5); if(wide.length) cand=wide;
+    const a=out[Math.max(0,out.length-5)];
+    const dx=nx[cur]-nx[a],dz=nz[cur]-nz[a],L=Math.hypot(dx,dz)||1;
+    let best=cand[0],bs=-1e9;
+    cand.forEach(j=>{
+      const ex=nx[j]-nx[cur],ez=nz[j]-nz[cur],el=Math.hypot(ex,ez)||1;
+      let sc=(ex*dx+ez*dz)/(el*L)*3.2+Math.min(nw[j],14)*.10+rnd2()*.9;
+      if(out.slice(-40).includes(j)) sc-=4;
+      if(sc>bs){bs=sc;best=j;}
+    });
+    pv=cur; cur=best; out.push(cur);
+  }
+  return out;
+}
+function newRoute(m,start,prev){
+  let nodes=walkRoute(start,prev,900);
+  if(nodes.length<40) nodes=walkRoute(roadNodes[Math.floor(rnd2()*roadNodes.length)],-1,900);
+  m.curve=lanePath(nodes); m.len=m.curve.getLength(); m.dist=0;
+  m.endNode=nodes[nodes.length-1]; m.endPrev=nodes[nodes.length-2];
+}
+for(let k=0;k<18;k++){
+  let s=-1;
+  for(let t=0;t<300&&s<0;t++){ const c=roadNodes[Math.floor(rnd2()*roadNodes.length)];
+    if(movers.every(m=>Math.hypot(nx[c]-m.c.position.x,nz[c]-m.c.position.z)>80)) s=c; }
+  if(s<0) continue;
+  const car=makeCar(CARC[Math.floor(rnd2()*CARC.length)]); cars.add(car);
+  const m={c:car,base:8.5+rnd2()*2,v:8.5,yaw:0,blend:0,fromP:new THREE.Vector3(),fromYaw:0};
+  newRoute(m,s,-1); m.dist=rnd2()*Math.min(300,m.len*.5);
+  const p0=m.curve.getPointAt(Math.min(1,m.dist/m.len)); car.position.copy(p0);
+  movers.push(m);
+}
+// רכבים חונים: רק בקצה כביש רחב, לא בצומת, במרווח זה מזה ומהנוסעים
+const parkedAt=[];
+for(let k=0;k<600&&parkedAt.length<46;k++){
+  const i=roadNodes[Math.floor(rnd2()*roadNodes.length)];
+  if(nw[i]<9||ADJ[i].length!==2) continue;
+  if(parkedAt.some(([x,z])=>Math.hypot(nx[i]-x,nz[i]-z)<17)) continue;
+  if(movers.some(m=>Math.hypot(nx[i]-m.c.position.x,nz[i]-m.c.position.z)<30)) continue;
+  const n2=ADJ[i][0],dx=nx[n2]-nx[i],dz=nz[n2]-nz[i],L=Math.hypot(dx,dz)||1,side=rnd2()<.5?1:-1;
+  const off=nw[i]-1.5, px=nx[i]-dz/L*side*off, pz=nz[i]+dx/L*side*off;
+  const c=makeCar(CARC[Math.floor(rnd2()*CARC.length)]);
+  c.position.set(px,0,pz); c.rotation.y=Math.atan2(dx*side,dz*side); cars.add(c); parkedAt.push([px,pz]);
+}
 const _p=new THREE.Vector3(),_q=new THREE.Vector3();
-function moveCars(dt){movers.forEach(m=>{
-  m.t+=m.dir*m.v*dt/m.len; if(m.t>=1){m.t=1;m.dir=-1;} if(m.t<=0){m.t=0;m.dir=1;}
-  m.curve.getPointAt(m.t,_p); m.curve.getPointAt(Math.min(1,Math.max(0,m.t+m.dir*.002)),_q);
-  // בחזרה נוסעים בנתיב הנגדי
-  const dx=_q.x-_p.x,dz=_q.z-_p.z,L=Math.hypot(dx,dz)||1; const off=m.dir<0?4.6:0;
-  m.c.position.set(_p.x-dz/L*off,0,_p.z+dx/L*off);
-  m.c.rotation.y=Math.atan2(dx,dz);
-});}
+function angLerp(a,b,t){let d=b-a; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; return a+d*Math.min(1,t);}
+function moveCars(dt){
+  movers.forEach((m,mi)=>{
+    // האטה לפני פנייה חדה ובמרווח מהרכב שלפנים — בהדרגה, אף פעם לא עצירה
+    m.curve.getPointAt(Math.min(1,m.dist/m.len),_p);
+    m.curve.getPointAt(Math.min(1,(m.dist+16)/m.len),_q);
+    const aheadYaw=Math.atan2(_q.x-_p.x,_q.z-_p.z);
+    let dy=aheadYaw-m.yaw; while(dy>Math.PI)dy-=2*Math.PI; while(dy<-Math.PI)dy+=2*Math.PI;
+    let target=m.base;
+    if(Math.abs(dy)>.85) target=4.4; else if(Math.abs(dy)>.45) target=6.4;
+    const fx=Math.sin(m.yaw),fz=Math.cos(m.yaw);
+    movers.forEach((o,oi)=>{ if(o===m) return;
+      const ox=o.c.position.x-m.c.position.x,oz=o.c.position.z-m.c.position.z;
+      const ahead=ox*fx+oz*fz, side=Math.abs(ox*fz-oz*fx), d=Math.hypot(ox,oz);
+      if(ahead>3&&side<3.2&&d<15) target=Math.min(target,Math.max(2.6,o.v*(d/15)));
+      else if(d<11&&ahead>0&&oi<mi) target=Math.min(target,2.8);   // צומת: נותנים לעבור, לא נכנסים זה בזה
+    });
+    m.v+=(target-m.v)*Math.min(1,dt*1.5);
+    m.dist+=m.v*dt;
+    if(m.dist>=m.len-2){                                 // מסלול המשך מאותה נקודה וכיוון
+      m.fromP.copy(m.c.position); m.fromYaw=m.yaw; m.blend=1;
+      newRoute(m,m.endNode,m.endPrev);
+    }
+    const u=Math.min(1,m.dist/m.len);
+    m.curve.getPointAt(u,_p);
+    m.curve.getPointAt(Math.min(1,(m.dist+4)/m.len),_q);
+    const tyaw=Math.atan2(_q.x-_p.x,_q.z-_p.z);
+    m.yaw=angLerp(m.yaw,tyaw,dt*2.6);
+    if(m.blend>0){ m.blend=Math.max(0,m.blend-dt/1.1);
+      _p.lerpVectors(m.fromP,_p,1-m.blend*m.blend); }
+    m.c.position.copy(_p); m.c.rotation.y=m.yaw;
+  });
+}
 
 /* ---------- יום ולילה ---------- */
 const NIGHT={on:false};
@@ -2142,9 +2280,14 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 <script>
-(function(){var b=document.createElement('button');b.id='collapseBtn';b.type='button';b.title='קיפול / פתיחת הפאנל';b.setAttribute('aria-label','קיפול / פתיחת הפאנל');b.textContent='›';
-b.onclick=function(){var c=document.body.classList.toggle('panel-collapsed');b.textContent=c?'‹':'›';};
-document.body.appendChild(b);})();
+(function(){var b=document.createElement('button');b.id='collapseBtn';b.type='button';
+function upd(){var c=document.body.classList.contains('panel-collapsed');
+  b.textContent=c?'\u2630 פרויקטים וסינון':'\u2715 סגירה';
+  b.title=c?'פתיחת התפריט':'סגירת התפריט';
+  b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!c));}
+b.onclick=function(){document.body.classList.toggle('panel-collapsed');upd();};
+addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.body.classList.contains('panel-collapsed')){document.body.classList.add('panel-collapsed');upd();}});
+document.body.appendChild(b);upd();})();
 </script>
 </body>
 </html>
