@@ -392,6 +392,15 @@ body.street .bar,body.street #card{visibility:hidden}
   body.panel-collapsed .bar{bottom:calc(12px + env(safe-area-inset-bottom))}
   body.panel-collapsed .tools{bottom:calc(74px + env(safe-area-inset-bottom))}
 }
+
+/* הוסר פאנל פרויקטים/סינון: רק חיפוש למעלה */
+aside,#collapseBtn{display:none!important}
+#topSearch{position:fixed;top:60px;left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 24px));z-index:8}
+#topSearch .search{background:#fff;box-shadow:0 10px 30px rgba(31,42,55,.18)}
+#topSearch .hits{position:absolute;top:calc(100% + 6px);right:0;left:0;max-height:min(52dvh,420px);overflow:auto;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(31,42,55,.20)}
+#topSearch .hits:empty{display:none}
+.bar{left:50%!important;max-width:calc(100vw - 32px)!important}
+@media(max-width:760px){#topSearch{top:54px}.bar{left:8px!important;right:8px;transform:none;max-width:none!important}}
 </style>
 </head>
 <body class="panel-collapsed">
@@ -404,6 +413,7 @@ body.street .bar,body.street #card{visibility:hidden}
   <h1>אלעד החדשה&nbsp;<span>בתלת-ממד</span></h1>
   <a class="wa" id="waTop" target="_blank" rel="noopener">שאלו אותי בוואטסאפ</a>
 </header>
+<div id="topSearch"><input class="search" id="q" list="suggest" autocomplete="off" placeholder="חיפוש רחוב, מספר בית או פרויקט"><datalist id="suggest"></datalist><div class="hits" id="hits"></div></div>
 
 <aside id="side">
   <button class="menu" id="menuBtn">פרויקטים וסינון</button>
@@ -413,8 +423,7 @@ body.street .bar,body.street #card{visibility:hidden}
     <button data-t="l">שכבות</button>
   </div>
   <div class="pane on" id="t-p">
-    <input class="search" id="q" list="suggest" autocomplete="off" placeholder="חיפוש רחוב, מספר בית או פרויקט"><datalist id="suggest"></datalist><label class="favRow"><input type="checkbox" id="favOnly"> ♥ מועדפים בלבד</label>
-    <div class="hits" id="hits"></div>
+    <label class="favRow"><input type="checkbox" id="favOnly"> ♥ מועדפים בלבד</label>
     <div id="plist"></div>
   </div>
   <div class="pane" id="t-f">
