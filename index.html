@@ -383,6 +383,15 @@ body.street .bar,body.street #card{visibility:hidden}
   body:not(.panel-collapsed) #card{max-height:calc(42dvh - 124px)}
   .bar,.tools,.hint{transition:opacity .2s ease,visibility .2s ease}
 }
+
+/* תיקון נייד: סגירת פאנל סינון עד הסוף למטה */
+@media (max-width:760px){
+  body.panel-collapsed aside{transform:translateY(calc(100% + 24px));visibility:hidden;pointer-events:none}
+  body:not(.panel-collapsed) aside{visibility:visible;pointer-events:auto}
+  body.panel-collapsed #collapseBtn{bottom:calc(12px + env(safe-area-inset-bottom))}
+  body.panel-collapsed .bar{bottom:calc(12px + env(safe-area-inset-bottom))}
+  body.panel-collapsed .tools{bottom:calc(74px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body class="panel-collapsed">
