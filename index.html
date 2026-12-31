@@ -365,6 +365,24 @@ body.street .bar,body.street #card{visibility:hidden}
  .bar{bottom:12px;top:auto}
  #streetExit{top:104px}
 }
+
+/* ===== תיקון נייד: מנגנון אחד לפאנל פרויקטים/סינון ===== */
+@media (max-width:760px){
+  aside{z-index:9;height:min(58dvh,560px);transform:translateY(0);padding-bottom:env(safe-area-inset-bottom)}
+  body.panel-collapsed aside{transform:translateY(calc(100% - 58px - env(safe-area-inset-bottom)))}
+  body:not(.panel-collapsed) aside{transform:translateY(0)}
+  aside .menu{min-height:58px;z-index:2}
+  #collapseBtn{display:flex;z-index:12;top:auto;right:12px;bottom:calc(58dvh + 10px);min-height:44px;box-shadow:0 10px 28px rgba(31,42,55,.22)}
+  body.panel-collapsed #collapseBtn{right:12px;bottom:calc(70px + env(safe-area-inset-bottom))}
+  body.panel-collapsed .bar{left:8px;right:176px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:none}
+  body.panel-collapsed .tools{left:10px;right:auto;bottom:calc(132px + env(safe-area-inset-bottom))}
+  body:not(.panel-collapsed) .bar,
+  body:not(.panel-collapsed) .tools,
+  body:not(.panel-collapsed) .hint,
+  body:not(.panel-collapsed) .disc{visibility:hidden;opacity:0;pointer-events:none}
+  body:not(.panel-collapsed) #card{max-height:calc(42dvh - 124px)}
+  .bar,.tools,.hint{transition:opacity .2s ease,visibility .2s ease}
+}
 </style>
 </head>
 <body class="panel-collapsed">
@@ -1971,7 +1989,7 @@ function selectProject(i,fly){
       <button class="cta2" id="spinHere">להסתובב סביב הפרויקט</button></div></div>`);
   $('spinHere').onclick=()=>{flyTo(p.c,Math.max(420,rad()*4),.95,curAz()); setTimeout(()=>spin(true),1150);};
   if(fly) flyTo(p.c,Math.max(480,rad()*4.5));
-  if(innerWidth<760) $('side').classList.remove('open');
+  if(innerWidth<760) document.body.classList.add('panel-collapsed');$('side').classList.remove('open');if(window.__syncPanelBtn)window.__syncPanelBtn();
 }
 function clearSel(){state.sel=null;state.selP=null;$('card').classList.remove('on');document.body.classList.remove('card-open');clearDeepLink();paint();plist();}
 
@@ -2405,7 +2423,7 @@ function beginDrive(mode,txt){
   document.body.classList.add('driving'); document.body.classList.toggle('free',mode==='free'); lastNav='';
   ctl.enabled=false; $('drvTxt').innerHTML=txt; $('drvProgFill').style.width='0%'; $('drv').classList.add('on');
   $('pads').classList.toggle('on',mode==='free'); $('card').classList.remove('on'); document.body.classList.remove('card-open'); setDriveRate(drive.rate); $('drvSkip').disabled=false;
-  if(innerWidth<760) $('side').classList.remove('open');
+  if(innerWidth<760) document.body.classList.add('panel-collapsed');$('side').classList.remove('open');if(window.__syncPanelBtn)window.__syncPanelBtn();
 }
 function stopDrive(silent){
   if(drive.person){scene.remove(drive.person);drive.person=null;} if(drive.door){scene.remove(drive.door);drive.door=null;} drive.phase=null;
@@ -2447,7 +2465,7 @@ function freeDrive(){
   const n=nearestNode(ctl.target.x,ctl.target.z); const j=ADJ[n].length?ADJ[n][0]:n;
   drive.car.position.set(nx[n],0,nz[n]); drive.yaw=Math.atan2(nx[j]-nx[n],nz[j]-nz[n]); drive.speed=0;
 }
-function openDest(){ stopDrive(true); $('dest').classList.add('on'); $('destQ').value=''; destErr(''); $('destHits').innerHTML='<p>לדוגמה: חגי 5, רבי אלעזר בן יעקב 12, ארקדה</p>'; setTimeout(()=>$('destQ').focus(),50); if(innerWidth<760) $('side').classList.remove('open'); }
+function openDest(){ stopDrive(true); $('dest').classList.add('on'); $('destQ').value=''; destErr(''); $('destHits').innerHTML='<p>לדוגמה: חגי 5, רבי אלעזר בן יעקב 12, ארקדה</p>'; setTimeout(()=>$('destQ').focus(),50); if(innerWidth<760) document.body.classList.add('panel-collapsed');$('side').classList.remove('open');if(window.__syncPanelBtn)window.__syncPanelBtn(); }
 function closeDest(){ $('dest').classList.remove('on'); }
 $('tDrive').onclick=()=>$('dest').classList.contains('on')?closeDest():openDest();
 $('destX').onclick=closeDest;
@@ -2986,14 +3004,36 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 <script>
-(function(){var b=document.createElement('button');b.id='collapseBtn';b.type='button';
-function upd(){var c=document.body.classList.contains('panel-collapsed');
-  b.textContent=c?'\u2630 פרויקטים וסינון':'\u2715 סגירה';
-  b.title=c?'פתיחת התפריט':'סגירת התפריט';
-  b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',String(!c));}
-b.onclick=function(){document.body.classList.toggle('panel-collapsed');upd();};
-addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.body.classList.contains('panel-collapsed')){document.body.classList.add('panel-collapsed');upd();}});
-document.body.appendChild(b);upd();})();
+(function(){
+  var b=document.createElement('button');b.id='collapseBtn';b.type='button';
+  var side=document.getElementById('side');
+  var menu=document.getElementById('menuBtn');
+  function isCollapsed(){return document.body.classList.contains('panel-collapsed');}
+  function upd(){
+    var c=isCollapsed();
+    if(side)side.classList.toggle('open',!c);
+    b.textContent=c?'\u2630 פרויקטים וסינון':'\u2715 סגירה';
+    b.title=c?'פתיחת פרויקטים וסינון':'סגירת פרויקטים וסינון';
+    b.setAttribute('aria-label',b.title);
+    b.setAttribute('aria-expanded',String(!c));
+    if(menu){
+      menu.textContent=c?'פרויקטים וסינון':'\u2715 סגירת פרויקטים וסינון';
+      menu.setAttribute('aria-label',b.title);
+      menu.setAttribute('aria-expanded',String(!c));
+    }
+  }
+  function setPanel(open){document.body.classList.toggle('panel-collapsed',!open);upd();}
+  function togglePanel(){setPanel(isCollapsed());}
+  window.__syncPanelBtn=upd;
+  window.__setPanel=setPanel;
+  b.onclick=togglePanel;
+  if(menu)menu.onclick=togglePanel;
+  document.querySelectorAll('.tabs button').forEach(function(tab){
+    tab.addEventListener('click',function(){if(innerWidth<=760)setPanel(true);});
+  });
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&!isCollapsed())setPanel(false);});
+  document.body.appendChild(b);upd();
+})();
 </script>
 </body>
 </html>
