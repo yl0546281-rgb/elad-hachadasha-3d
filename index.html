@@ -299,6 +299,43 @@ body.driving #speedo{display:block}
 #measureTag{position:fixed;z-index:8;display:none;background:#17212d;color:#fff;border-radius:999px;padding:6px 12px;font:600 13px Rubik;pointer-events:none;transform:translate(-50%,-130%)}
 #card .acts{flex-wrap:wrap}#card .mini{flex:1 1 30%;border:1px solid #eadfcd;background:#fffaf3;border-radius:999px;padding:8px 4px;font:600 12.5px Rubik;cursor:pointer}
 @media(max-width:760px){.tools button{width:44px;height:44px}.bar button{padding:9px 12px}#speedo{left:10px;bottom:92px;width:74px;height:74px}#speedo b{font-size:25px;margin-top:13px}}
+
+/* ===== תיקוני בדיקה חיה: חפיפות, משוב, נסיעה, מקרא, מדידה ===== */
+#toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,16px);z-index:30;background:#17212d;color:#fff;border-radius:999px;padding:10px 18px;font:600 14px Rubik;box-shadow:0 12px 34px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.drv .rate{display:flex;gap:3px;background:rgba(255,255,255,.12);border-radius:999px;padding:3px}
+.drv .rate button{background:transparent;padding:6px 10px;font-size:13px}
+.drv .rate button.on{background:#fff;color:#17212d}
+.drv #drvSkip{background:rgba(255,255,255,.16);color:#fff}
+.drv #drvSkip:hover{background:rgba(255,255,255,.28)}
+body.free .drv .rate,body.free #drvSkip{display:none}
+#legend{max-height:300px;overflow:auto;padding-inline-end:4px}
+#legend .chk{padding:5px 4px;font-size:14px}
+#legend .sw{border:1px solid rgba(31,42,55,.18)}
+body.measuring .lab{pointer-events:none!important}
+body.measuring canvas{cursor:crosshair!important}
+#measureTag{white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+/* כרטיס פתוח: הסרגל זז לשטח הפנוי ולא עולה על הכרטיס */
+@media(min-width:761px){
+ body.card-open .bar{left:calc(272px + (100vw - 272px - 358px)/2);max-width:calc(100vw - 272px - 382px)}
+ body.card-open.panel-collapsed .bar{left:calc(272px + (100vw - 272px)/2);max-width:calc(100vw - 304px)}
+ #card{max-height:calc(100dvh - 84px)}
+}
+@media(max-width:1400px) and (min-width:761px){
+ body.card-open .bar{bottom:16px;max-width:calc(100vw - 832px)}
+ body.card-open.panel-collapsed .bar{max-width:calc(100vw - 470px)}
+}
+@media(max-width:1100px) and (min-width:761px){
+ body.card-open .bar{max-width:calc(100vw - 742px)}
+ body.card-open.panel-collapsed .bar{max-width:calc(100vw - 440px)}
+}
+@media(max-width:760px){
+ .bar{top:54px}
+ #card{top:112px;max-height:calc(100dvh - 190px)}
+ .drv{flex-wrap:wrap;justify-content:center;white-space:normal;text-align:center}
+ .drv .prog{order:5}
+ #toast{bottom:150px}
+}
 </style>
 </head>
 <body class="panel-collapsed">
@@ -359,7 +396,7 @@ body.driving #speedo{display:block}
 <div class="dest" id="dest"><div class="dh"><b>לאן נוסעים?</b><button id="destX" aria-label="סגירה">×</button></div>
   <div class="destRow"><input id="destQ" placeholder="רחוב ומספר, או שם של פרויקט" autocomplete="off"><button id="destGo" type="button">סע</button></div><div class="destErr" id="destErr" role="alert"></div><div id="destHits"></div></div>
 <div class="nav" id="nav"><div class="ic" id="navIc"></div><div><div class="d" id="navD"></div><div class="t" id="navT"></div><div class="cur" id="navCur"></div></div></div>
-<div class="drv" id="drv"><span id="drvTxt"></span><button id="drvStop">עצירה</button><div class="prog" id="drvProg"><i id="drvProgFill"></i></div></div>
+<div class="drv" id="drv"><span id="drvTxt"></span><span class="rate" role="group" aria-label="מהירות נסיעה"><button type="button" data-rate="1" class="on">×1</button><button type="button" data-rate="2">×2</button><button type="button" data-rate="4">×4</button></span><button type="button" id="drvSkip">דלג לחניה</button><button type="button" id="drvStop">עצירה</button><div class="prog" id="drvProg"><i id="drvProgFill"></i></div></div><div id="toast" role="status" aria-live="polite"></div>
 <div class="pads" id="pads"><span></span><button data-k="up">▲</button><span></span><button data-k="right">▶</button><button data-k="down">▼</button><button data-k="left">◀</button></div>
 
 <div class="tools">
@@ -1790,9 +1827,10 @@ function filters(){
 }
 function legend(){
   const el=$('legend');
-  if(state.col==='stage') el.innerHTML=STAGES.filter(([s])=>cntB(p=>p.stage===s)).map(([s,c])=>`<div class="chk"><span class="sw" style="background:${c}"></span>${s}</div>`).join('');
-  else if(state.col==='dev') el.innerHTML='<p class="note">כל יזם בצבע משלו. הרשימה המלאה בלשונית "סינון".</p>';
-  else el.innerHTML='';
+  const row=(col,name,cnt)=>`<div class="chk"><span class="sw" style="background:${col}"></span><span>${name}</span>${cnt?`<span class="cnt">${cnt}</span>`:''}</div>`;
+  if(state.col==='stage') el.innerHTML='<p class="note">צבע הבניין = שלב הבנייה:</p>'+STAGES.filter(([s])=>cntB(p=>p.stage===s)).map(([s,c])=>row(c,s,cntB(p=>p.stage===s)+' בניינים')).join('')+row('#E8742A','הבניין שנבחר','');
+  else if(state.col==='dev') el.innerHTML='<p class="note">צבע הבניין = היזם:</p>'+Object.keys(devCol).sort((a,b)=>a.localeCompare(b,'he')).map(d=>row(devCol[d],d,cntB(p=>p.dev===d)+' בניינים')).join('')+row('#E8742A','הבניין שנבחר','');
+  else el.innerHTML='<p class="note">כל הבניינים בלבן, בלי צבע לפי יזם או שלב.</p>'+row('#ffffff','בניין','')+row('#E8742A','הבניין שנבחר','');
 }
 const needle=$('needle');
 function setCol(m){state.col=m;document.querySelectorAll('#bar .grp button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));paint();}
@@ -1838,12 +1876,33 @@ $('q').oninput=()=>{
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=document.querySelector('#hits .item'); if(f) f.click();}});
 /* ---------- בחירה וכרטיס ---------- */
 const nf=n=>n==null?'—':n;
-function card(html){const c=$('card'); const h=$('hint'); if(h) h.style.opacity=0; c.classList.remove('open'); c.innerHTML='<button class="x" aria-label="סגירה">×</button>'+html; c.classList.add('on');
+function card(html){const c=$('card'); const h=$('hint'); if(h) h.style.opacity=0; document.body.classList.add('card-open'); c.classList.remove('open'); c.innerHTML='<button class="x" aria-label="סגירה">×</button>'+html; c.classList.add('on');
   c.querySelector('.x').onclick=clearSel; const m=c.querySelector('.more'); if(m) m.onclick=()=>{c.classList.toggle('open'); m.textContent=c.classList.contains('open')?'פחות פרטים ⌃':'עוד פרטים ⌄';};}
 const stageDot=p=>`<i style="background:${STC[p.stage]}"></i>${p.stage}`;
+function setDeepLink(params){
+  const q=new URLSearchParams(params), hash=q.toString();
+  try{history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''));}catch(e){location.hash=hash;}
+}
+function clearDeepLink(){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+function openDeepLink(){
+  const raw=decodeURIComponent((location.hash||'').replace(/^#/,''));
+  if(!raw) return false;
+  const q=new URLSearchParams(raw), address=q.get('address')||q.get('כתובת')||'', project=q.get('project')||q.get('פרויקט')||(!raw.includes('=')?raw:'');
+  if(address){
+    const i=BL.findIndex(b=>b.ad.some(a=>(a[0]+' '+a[1])===address));
+    if(i>=0){selectBuilding(i,true);return true;}
+  }
+  if(project){
+    const i=PR.findIndex(p=>p.name===project);
+    if(i>=0){selectProject(i,true);return true;}
+  }
+  return false;
+}
+addEventListener('hashchange',()=>{if(!drive.mode)openDeepLink();});
 function selectBuilding(i,fly){
   const b=BL[i], p=PR[b.p]; state.sel=i; state.selP=b.p; paint(); plist();
   const ad=b.ad.length? b.ad.map(a=>a[0]+' '+a[1]).join(' · ') : 'הכתובת עוד לא נקבעה';
+  setDeepLink(b.ad.length?{address:b.ad[0][0]+' '+b.ad[0][1],project:p.name}:{project:p.name});
   const sib=p.blds.length>1? `<p class="note">בניין ${p.blds.indexOf(b)+1} מתוך ${p.blds.length} בפרויקט.</p>`:'';
   card(`<div class="in">
     <h2>${p.name}</h2><div class="dev">${p.dev}</div>
@@ -1861,7 +1920,7 @@ function selectBuilding(i,fly){
   if(fly) flyTo(b.c,380);
 }
 function selectProject(i,fly){
-  const p=PR[i]; state.sel=null; state.selP=i; paint(); plist();
+  const p=PR[i]; state.sel=null; state.selP=i; paint(); plist(); setDeepLink({project:p.name});
   const fl=[...new Set(p.blds.map(b=>b.fl))].join('-');
   const ads=p.blds.flatMap(b=>b.ad.map(a=>a[0]+' '+a[1]));
   const rad=()=>{let r=0; p.blds.forEach(b=>r=Math.max(r,b.c.distanceTo(p.c))); return r;};
@@ -1880,7 +1939,7 @@ function selectProject(i,fly){
   if(fly) flyTo(p.c,Math.max(480,rad()*4.5));
   if(innerWidth<760) $('side').classList.remove('open');
 }
-function clearSel(){state.sel=null;state.selP=null;$('card').classList.remove('on');paint();plist();}
+function clearSel(){state.sel=null;state.selP=null;$('card').classList.remove('on');document.body.classList.remove('card-open');clearDeepLink();paint();plist();}
 
 /* ---------- תנועת מצלמה ---------- */
 let anim=null;
@@ -1899,7 +1958,7 @@ $('bNorth').onclick=()=>{spin(false);flyTo(ctl.target,curD(),ctl.getPolarAngle()
 $('bSide').onclick=()=>flyTo(ctl.target,Math.min(curD(),900),1.18,curAz());
 $('bTop').onclick=()=>flyTo(ctl.target,curD(),.12,curAz());
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return; if(e.key==='ArrowRight')rot(-Math.PI/8); if(e.key==='ArrowLeft')rot(Math.PI/8);});
-function spin(on){ctl.autoRotate=on; ctl.autoRotateSpeed=-1.2; $('tSpin').classList.toggle('on',on);}
+function spin(on){ctl.autoRotate=on; ctl.autoRotateSpeed=-6.0; $('tSpin').classList.toggle('on',on);}
 $('tSpin').onclick=()=>spin(!ctl.autoRotate);
 renderer.domElement.addEventListener('pointerdown',()=>{if(ctl.autoRotate)spin(false); mom.az=mom.pol=0;});
 $('bIn').onclick=()=>{const d=cam.position.distanceTo(ctl.target);flyTo(ctl.target,Math.max(80,d*.65),ctl.getPolarAngle());};
@@ -1943,7 +2002,7 @@ function momentum(){
 const ray=new THREE.Raycaster(), mv=new THREE.Vector2(); let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 renderer.domElement.addEventListener('pointerup',e=>{
-  if(drive.mode||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6) return;
+  if(drive.mode||window.__measureOn||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6) return;
   mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1); ray.setFromCamera(mv,cam);
   const hit=ray.intersectObjects(meshes.filter(m=>BL[m.userData.i].on))[0];
   if(hit) selectBuilding(hit.object.userData.i,false); else if(state.selP!==null) clearSel();
@@ -2256,7 +2315,46 @@ function drawRoute(curve){
   scene.add(routeMesh);
 }
 /* ---------- נסיעה ---------- */
-const drive={mode:null,car:null,curve:null,t:0,len:0,speed:0,yaw:0,keys:{},target:null};
+const drive={mode:null,car:null,curve:null,t:0,len:0,speed:0,yaw:0,keys:{},target:null,rate:1,etaProfile:null,etaTotal:0};
+function setDriveRate(rate){
+  drive.rate=[1,2,4].includes(rate)?rate:1;
+  document.querySelectorAll('#drv [data-rate]').forEach(b=>b.classList.toggle('on',+b.dataset.rate===drive.rate));
+}
+document.querySelectorAll('#drv [data-rate]').forEach(b=>b.onclick=()=>setDriveRate(+b.dataset.rate));
+function buildEtaProfile(){
+  // מדמה מראש את פרופיל המהירות לאורך המסלול: האטה בפניות, בכיכרות ולקראת היעד.
+  const step=2, pts=[], times=[]; let v=2.5, elapsed=0;
+  for(let d=0;d<=drive.len;d+=step){
+    const p=drive.curve.getPointAt(Math.min(1,d/drive.len));
+    const q=drive.curve.getPointAt(Math.min(1,(d+22)/drive.len));
+    const yawAhead=Math.atan2(q.x-p.x,q.z-p.z);
+    const q3=drive.curve.getPointAt(Math.min(1,(d+3)/drive.len));
+    const yaw=Math.atan2(q3.x-p.x,q3.z-p.z);
+    let turn=yawAhead-yaw; while(turn>Math.PI)turn-=2*Math.PI; while(turn<-Math.PI)turn+=2*Math.PI;
+    const remain=drive.len-d;
+    const inRound=RD.rb.some(([x,y,r])=>Math.hypot(p.x-X(x),p.z-Z(y))<r+18);
+    const target=Math.min(8.3,1.6+remain*.13,Math.abs(turn)>.75?3.4:Math.abs(turn)>.4?5.0:8.3,inRound?4.2:8.3);
+    pts.push(d); times.push(elapsed);
+    const dt0=step/Math.max(1.2,v),vNext=v+(target-v)*Math.min(1,dt0*1.8); elapsed+=step/Math.max(1.2,(v+vNext)/2); v=vNext;
+  }
+  drive.etaProfile={pts,times}; drive.etaTotal=elapsed;
+  const end=drive.curve.getPointAt(1),entrance=nearestEntrance(BL[drive.target],end);
+  const walkDist=entrance.distanceTo(end)+2;
+  drive.arrivalEstimate=4+1.8+Math.max(4,walkDist/1.25);
+}
+function driveEtaSeconds(){
+  if(!drive.etaProfile) return 0;
+  const d=drive.t*drive.len, {pts,times}=drive.etaProfile;
+  let lo=0,hi=pts.length-1; while(lo<hi){const m=(lo+hi)>>1; if(pts[m]<d)lo=m+1;else hi=m;}
+  const k=Math.max(1,lo), span=Math.max(.001,pts[k]-pts[k-1]), f=Math.max(0,Math.min(1,(d-pts[k-1])/span));
+  const done=times[k-1]+(times[k]-times[k-1])*f;
+  const arrival=drive.arrivalEstimate||20; // חניה + יציאה + הליכה לדלת, לפי מרחק היעד
+  return Math.max(0,(drive.etaTotal-done+arrival)/drive.rate);
+}
+function fmtEta(sec){
+  sec=Math.max(0,Math.round(sec));
+  return sec<60?sec+' שנ׳':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' דק׳';
+}
 function camFollow(pos,yaw,dt,back=15,up=6.5){
   const want=new THREE.Vector3(pos.x-Math.sin(yaw)*back,up,pos.z-Math.cos(yaw)*back);
   cam.position.lerp(want,Math.min(1,dt*3.5));
@@ -2269,7 +2367,7 @@ function beginDrive(mode,txt){
   cam.near=1.5; cam.far=3500; cam.updateProjectionMatrix();
   document.body.classList.add('driving'); document.body.classList.toggle('free',mode==='free'); lastNav='';
   ctl.enabled=false; $('drvTxt').innerHTML=txt; $('drvProgFill').style.width='0%'; $('drv').classList.add('on');
-  $('pads').classList.toggle('on',mode==='free'); $('card').classList.remove('on');
+  $('pads').classList.toggle('on',mode==='free'); $('card').classList.remove('on'); document.body.classList.remove('card-open'); setDriveRate(drive.rate); $('drvSkip').disabled=false;
   if(innerWidth<760) $('side').classList.remove('open');
 }
 function stopDrive(silent){
@@ -2281,6 +2379,13 @@ function stopDrive(silent){
   if(had&&!silent){const t=ctl.target.clone(); flyTo(t,320,.9,curAz());}
 }
 $('drvStop').onclick=()=>stopDrive();
+$('drvSkip').onclick=()=>{
+  if(drive.mode!=='route'||drive.phase) return;
+  drive.t=1; drive.v=0;
+  const end=drive.curve.getPointAt(1), before=drive.curve.getPointAt(Math.max(0,1-4/drive.len));
+  drive.car.position.copy(end); drive.yaw=Math.atan2(end.x-before.x,end.z-before.z); drive.car.rotation.y=drive.yaw;
+  $('drvProgFill').style.width='100%'; $('drvSkip').disabled=true; startArrival();
+};
 function driveTo(i){
   const b=BL[i]; const dst=nearestNode(b.c.x,b.c.z); const {D,P}=dijkstra(dst);
   // נקודת התחלה: בערך 450 מטר בדרכים, כמה שיותר קרוב למה שרואים עכשיו
@@ -2291,8 +2396,8 @@ function driveTo(i){
   const ad=b.ad.length?b.ad[0][0]+' '+b.ad[0][1]:PR[b.p].name;
   beginDrive('route',`נוסעים אל <b>${ad}</b>`);
   drive.curve=lanePath(nodes); drive.len=drive.curve.getLength(); drive.t=0; drive.target=i;
-  drive.nodes=nodes; drive.cum=[0]; for(let k=1;k<nodes.length;k++) drive.cum.push(drive.cum[k-1]+Math.hypot(nx[nodes[k]]-nx[nodes[k-1]],nz[nodes[k]]-nz[nodes[k-1]]));
-  drive.ad=ad; drawRoute(drive.curve);
+  drive.v=2.5; drive.phase=null; drive.nodes=nodes; drive.cum=[0]; for(let k=1;k<nodes.length;k++) drive.cum.push(drive.cum[k-1]+Math.hypot(nx[nodes[k]]-nx[nodes[k-1]],nz[nodes[k]]-nz[nodes[k-1]]));
+  drive.ad=ad; drawRoute(drive.curve); buildEtaProfile();
   const p0=drive.curve.getPointAt(0), p1=drive.curve.getPointAt(Math.min(1,8/drive.len)); drive.yaw=Math.atan2(p1.x-p0.x,p1.z-p0.z);
   cam.position.set(p0.x-Math.sin(drive.yaw)*40,30,p0.z-Math.cos(drive.yaw)*40);
 }
@@ -2362,7 +2467,7 @@ function updateDrive(dt){
       const a=drive.parkFrom.clone().lerp(drive.parkCtrl,e),bb=drive.parkCtrl.clone().lerp(drive.parkTo,e);drive.car.position.copy(a.lerp(bb,e));drive.car.position.y=0;
       drive.car.rotation.y=angLerp(drive.yaw,drive.parkYaw,e);camFollow(drive.car.position,drive.parkYaw,dt,17,7);
       $('speedVal').textContent=Math.round((1-k)*12);
-      if(k>=1){drive.phase='exit';drive.exitT=0;drive.person=makePerson(.98,0x2a9d8f);scene.add(drive.person);
+      if(k>=1){drive.phase='exit';drive.exitT=0;drive.person=makePerson(.98,0x2a9d8f);drive.person.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=1;}});scene.add(drive.person);
         const right=new THREE.Vector3(Math.cos(drive.parkYaw),0,-Math.sin(drive.parkYaw));
         drive.exitFrom=drive.car.position.clone().add(right.clone().multiplyScalar(-.55));drive.exitTo=drive.car.position.clone().add(right.clone().multiplyScalar(-1.55));
         drive.person.position.copy(drive.exitFrom);$('drvTxt').innerHTML=`הגענו אל <b>${drive.ad}</b> · יוצאים מהרכב`;}
@@ -2373,7 +2478,7 @@ function updateDrive(dt){
       drive.person.rotation.y=drive.parkYaw-Math.PI/2;camFollow(drive.person.position,drive.parkYaw,dt,16,7);$('speedVal').textContent='0';
       if(k>=1){if(drive.car.userData.door)drive.car.userData.door.rotation.y=0;drive.phase='walk';drive.walkT=0;
         const eu=drive.entrance.userData||{nx:0,nz:1};const approach=drive.entrance.clone().add(new THREE.Vector3(eu.nx*3.2,0,eu.nz*3.2));
-        const inside=drive.entrance.clone().add(new THREE.Vector3(-eu.nx*1.5,0,-eu.nz*1.5));
+        const inside=drive.entrance.clone().add(new THREE.Vector3(-eu.nx*2.4,0,-eu.nz*2.4));
         drive.walkPts=[drive.exitTo.clone(),approach,drive.entrance.clone(),inside];drive.walkCum=[0];
         for(let q=1;q<drive.walkPts.length;q++)drive.walkCum.push(drive.walkCum[q-1]+drive.walkPts[q].distanceTo(drive.walkPts[q-1]));
         drive.walkDur=Math.max(4,drive.walkCum[drive.walkCum.length-1]/1.25);
@@ -2386,6 +2491,9 @@ function updateDrive(dt){
       drive.person.rotation.y=Math.atan2(drive.walkPts[seg].x-p.x,drive.walkPts[seg].z-p.z);
       drive.person.userData.limbs.forEach((l,q)=>l.rotation.x=Math.sin(performance.now()*.008+(q%2?Math.PI:0))*.5);
       if(drive.doorLeaf)drive.doorLeaf.rotation.y=seg>=2?-Math.min(1,sk*1.6)*1.15:0;
+      const fade=seg>=3?Math.max(0,1-sk):1;
+      drive.person.traverse(o=>{if(o.material)o.material.opacity=fade;});
+      drive.person.visible=fade>0.01;
       camFollow(p,drive.person.rotation.y,dt,15,6.5);$('speedVal').textContent='0';
       if(drive.walkT>=1)finishArrival();return;}
     const remain=(1-drive.t)*drive.len; const qAhead=drive.curve.getPointAt(Math.min(1,drive.t+22/drive.len));
@@ -2401,12 +2509,12 @@ function updateDrive(dt){
     if(drive.t<1) drive.yaw=Math.atan2(q.x-p.x,q.z-p.z);
     drive.car.position.copy(p); drive.car.rotation.y=drive.yaw; camFollow(p,drive.yaw,dt);
     const tot=drive.cum[drive.cum.length-1], o=navInfo(drive.t*tot); o.rem=Math.max(0,(1-drive.t)*drive.len); showNav(o);
-    const sec=o.rem/Math.max(3.5,Math.min(7.5,v*.9)), eta=new Date(Date.now()+sec*1000);
+    const sec=driveEtaSeconds(), eta=new Date(Date.now()+sec*1000);
     const pct=Math.min(100,Math.round(drive.t*100));
-    const txt=`נותרו <b>${fmtD(o.rem)}</b> · כ־${Math.max(1,Math.round(sec/60))} דק' · הגעה ${eta.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})} · ${pct}%<span class="hm"> · אל ${drive.ad}</span>`;
+    const txt=`נותרו <b>${fmtD(o.rem)}</b> · עוד ${fmtEta(sec)} · הגעה ${eta.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',second:'2-digit'})} · ${pct}%<span class="hm"> · אל ${drive.ad}</span>`;
     if($('drvTxt').innerHTML!==txt) $('drvTxt').innerHTML=txt;
     $('drvProgFill').style.width=pct+'%';
-    if(drive.t>=1&&!drive.phase)startArrival();
+    if(drive.t>=1&&!drive.phase){$('drvSkip').disabled=true;startArrival();}
   } else {
     const k=drive.keys; const acc=k.up?5.5:k.down?-9:(-Math.sign(drive.speed)*3.5);
     drive.speed=THREE.MathUtils.clamp(drive.speed+acc*dt,-4,11);$('speedVal').textContent=Math.round(Math.abs(drive.speed)*3.6); if(!k.up&&!k.down&&Math.abs(drive.speed)<.3) drive.speed=0;
@@ -2502,18 +2610,88 @@ function makePerson(scale=1,shirt=null){const g=new THREE.Group();const skin=new
   const arm=new THREE.Mesh(new THREE.BoxGeometry(.13,.62,.15),top.material);arm.geometry=arm.geometry.clone();arm.geometry.translate(0,-.28,0);arm.position.set(s*.34,1.36,0);g.add(arm);legs.push(arm);});
  g.scale.setScalar(scale);g.userData.limbs=legs;g.traverse(o=>{o.castShadow=true;});return g;}
 const walkers=[];
-for(let k=0;k<72;k++){const i=lifePick(roadNodes);if(!ADJ[i]||!ADJ[i].length)continue;const j=lifePick(ADJ[i]);const dx=nx[j]-nx[i],dz=nz[j]-nz[i],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,side=lrnd()<.5?-1:1,off=(nw[i]+1.7)*side;
- let jj=j,pv=i;for(let q=0;q<14;q++){const cand=ADJ[jj].filter(x=>x!==pv);if(!cand.length)break;let best=cand[0],bs=-9;cand.forEach(x=>{const ex=nx[x]-nx[jj],ez=nz[x]-nz[jj],el=Math.hypot(ex,ez)||1,sc=(ex*ux+ez*uz)/el;if(sc>bs){bs=sc;best=x;}});if(bs<.35)break;pv=jj;jj=best;}
- const a=new THREE.Vector3(nx[i]-uz*off,0,nz[i]+ux*off),b=new THREE.Vector3(nx[jj]-uz*off,0,nz[jj]+ux*off);
-  const pts=[];{let cur=i,prev=-1;for(let q=0;q<18;q++){const cand=ADJ[cur].filter(x=>x!==prev);let nxt=cand[0];if(q===0)nxt=j;else if(cand.length){let bs=-9;cand.forEach(x=>{const ex=nx[x]-nx[cur],ez=nz[x]-nz[cur],el=Math.hypot(ex,ez)||1,sc=(ex*ux+ez*uz)/el;if(sc>bs){bs=sc;nxt=x;}});if(bs<.35)nxt=undefined;}
-   const nn=nxt===undefined?cur:nxt,dx2=nx[nn]-nx[cur],dz2=nz[nn]-nz[cur],l2=Math.hypot(dx2,dz2)||1;pts.push(new THREE.Vector3(nx[cur]-dz2/l2*off,0,nz[cur]+dx2/l2*off));if(nxt===undefined||cur===jj)break;prev=cur;cur=nxt;}}
- const child=k>58;const person=makePerson(child?.62:.95+lrnd()*.1);life.add(person);
- walkers.push({g:person,a:pts[0],b:pts[pts.length-1],pts,t:lrnd(),dir:lrnd()<.5?1:-1,speed:(child?.95:1.25)/Math.max(4,pts.reduce((sum,q,idx)=>idx?sum+q.distanceTo(pts[idx-1]):0,0)),phase:lrnd()*9});}
-for(let k=0;k<18;k++){const i=lifePick(junctions);if(i===undefined||!ADJ[i].length)continue;const j=lifePick(ADJ[i]),dx=nx[j]-nx[i],dz=nz[j]-nz[i],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,d=Math.min(15,nw[i]+3);
- const a=new THREE.Vector3(nx[i]+ux*d-uz*(nw[i]+1.5),0,nz[i]+uz*d+ux*(nw[i]+1.5)),b=new THREE.Vector3(nx[i]+ux*d+uz*(nw[i]+1.5),0,nz[i]+uz*d-ux*(nw[i]+1.5));
- const person=makePerson(.95+lrnd()*.1);life.add(person);walkers.push({g:person,a,b,t:lrnd(),dir:1,speed:1.2/Math.max(4,a.distanceTo(b)),phase:lrnd()*9});}
-for(let k=0;k<20;k++){const i=lifePick(roadNodes);if(!ADJ[i].length)continue;const j=ADJ[i][0],dx=nx[j]-nx[i],dz=nz[j]-nz[i],L=Math.hypot(dx,dz)||1,side=lrnd()<.5?-1:1,off=(nw[i]+2.4)*side;
- const px=nx[i]-dz/L*off,pz=nz[i]+dx/L*off;const bench=new THREE.Mesh(new THREE.BoxGeometry(2.2,.16,.65),new THREE.MeshLambertMaterial({color:0x9a6b45}));bench.position.set(px,.48,pz);bench.rotation.y=Math.atan2(dx,dz);life.add(bench);
+const roadGrid=new Map();
+for(let i=0;i<NP;i++){const k=Math.floor(nx[i]/40)+':'+Math.floor(nz[i]/40);
+  if(!roadGrid.has(k))roadGrid.set(k,[]);roadGrid.get(k).push(i);}
+function roadClearance(x,z,limit=-1e9){
+  let min=1e9;const cx=Math.floor(x/40),cz=Math.floor(z/40);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+    const list=roadGrid.get((cx+a)+':'+(cz+b));if(!list)continue;
+    for(const i of list){
+      const clear=Math.hypot(x-nx[i],z-nz[i])-nw[i];
+      if(clear<min)min=clear;
+      if(min<limit)return min; // מספיק לדעת שלא על המדרכה
+    }
+  }
+  return min;
+}
+function sidewalkPts(){
+  // מסלול מדרכה בלבד: עוקב אחרי כביש אחד, עוצר לפני צומת ולא חוצה כביש.
+  for(let attempt=0;attempt<220;attempt++){
+    const i=lifePick(roadNodes); if(!ADJ[i]||ADJ[i].length!==2) continue;
+    const j=lifePick(ADJ[i]); if(ADJ[j].length!==2) continue;
+    const seq=[i,j]; let prev=i,cur=j,len=Math.hypot(nx[j]-nx[i],nz[j]-nz[i]);
+    let ux=(nx[j]-nx[i])/(len||1),uz=(nz[j]-nz[i])/(len||1);
+    while(len<150&&seq.length<240){
+      if(ADJ[cur].length!==2) break;
+      const cand=ADJ[cur].filter(x=>x!==prev); if(cand.length!==1) break;
+      const nxt=cand[0],dx=nx[nxt]-nx[cur],dz=nz[nxt]-nz[cur],L=Math.hypot(dx,dz)||1;
+      if((dx/L)*ux+(dz/L)*uz<.45) break; // פנייה חדה מדי למדרכה רציפה
+      seq.push(nxt); len+=L; prev=cur; cur=nxt; ux=dx/L; uz=dz/L;
+      if(ADJ[cur].length!==2){seq.pop();break;} // לא נכנסים לצומת
+    }
+    if(len<28||seq.length<8) continue;
+    const side=lrnd()<.5?-1:1, pts=[], seqPts=seq.filter((_,idx)=>idx%3===0||idx===seq.length-1);
+    const offAt=(node,dx,dz)=>{const L=Math.hypot(dx,dz)||1;let off=nw[node]+3.2;
+      // רוחב הכביש משתנה לאורך הדרך: דוחפים החוצה עד שבאמת על המדרכה
+      for(let q=0;q<12;q++){
+        const x=nx[node]-(dz/L)*off*side,z=nz[node]+(dx/L)*off*side;
+        if(roadClearance(x,z,1.1)>=1.1) return new THREE.Vector3(x,0,z);
+        off+=.8;
+      }
+      return new THREE.Vector3(nx[node]-(dz/L)*off*side,0,nz[node]+(dx/L)*off*side);};
+    pts.push(offAt(seqPts[0],nx[seqPts[1]]-nx[seqPts[0]],nz[seqPts[1]]-nz[seqPts[0]]));
+    for(let q=1;q<seqPts.length-1;q++){
+      const node=seqPts[q],a=seqPts[q-1],b=seqPts[q+1];
+      const pin=offAt(node,nx[node]-nx[a],nz[node]-nz[a]);
+      const pout=offAt(node,nx[b]-nx[node],nz[b]-nz[node]);
+      pts.push(pin);
+      // קשת סביב העיקול, באותו מרחק מהכביש, כדי לא לחתוך פנימה לכביש
+      const r=Math.hypot(pin.x-nx[node],pin.z-nz[node]); let a0=Math.atan2(pin.z-nz[node],pin.x-nx[node]),a1=Math.atan2(pout.z-nz[node],pout.x-nx[node]);
+      let da=a1-a0; while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
+      const steps=Math.min(8,Math.max(1,Math.ceil(Math.abs(da)*r/2)));
+      for(let t=1;t<steps;t++){const ang=a0+da*t/steps;pts.push(new THREE.Vector3(nx[node]+Math.cos(ang)*r,0,nz[node]+Math.sin(ang)*r));}
+      pts.push(pout);
+    }
+    const last=seqPts[seqPts.length-1],before=seqPts[seqPts.length-2];
+    pts.push(offAt(last,nx[last]-nx[before],nz[last]-nz[before]));
+    // לא מספיק להיות ליד הכביש הזה: אסור שהנקודה תיפול בתוך כביש אחר/רחבה
+    let clear=true;
+    for(let q=0;q<pts.length&&clear;q++){
+      if(roadClearance(pts[q].x,pts[q].z,.8)<.8) clear=false;
+      else if(q){const mx=(pts[q].x+pts[q-1].x)/2,mz=(pts[q].z+pts[q-1].z)/2;
+        if(roadClearance(mx,mz,.8)<.8) clear=false;}
+    }
+    if(clear) return pts;
+  }
+  return null;
+}
+for(let k=0;k<72;k++){
+  const pts=sidewalkPts(); if(!pts) continue;
+  const lens=[0]; for(let q=1;q<pts.length;q++)lens.push(lens[q-1]+pts[q].distanceTo(pts[q-1]));
+  const child=k>58,person=makePerson(child?.62:.95+lrnd()*.1); life.add(person);
+  walkers.push({g:person,a:pts[0],b:pts[pts.length-1],pts,lens,t:lrnd(),dir:lrnd()<.5?1:-1,
+    speed:(child?.95:1.25)/Math.max(4,lens[lens.length-1]),phase:lrnd()*9,kind:'sidewalk'});
+}
+for(let k=0;k<60&&walkers.filter(w=>w.kind==='crosswalk').length<18;k++){const i=lifePick(junctions);if(i===undefined||!ADJ[i].length)continue;const j=lifePick(ADJ[i]),dx=nx[j]-nx[i],dz=nz[j]-nz[i],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,d=Math.min(15,nw[i]+3);
+ let off=nw[i]+2.2,a,b;
+ do{a=new THREE.Vector3(nx[i]+ux*d-uz*off,0,nz[i]+uz*d+ux*off);
+    b=new THREE.Vector3(nx[i]+ux*d+uz*off,0,nz[i]+uz*d-ux*off);off+=.8;}
+ while((roadClearance(a.x,a.z,1)<1||roadClearance(b.x,b.z,1)<1)&&off<nw[i]+12);
+ if(roadClearance(a.x,a.z)<.8||roadClearance(b.x,b.z)<.8)continue;
+ const person=makePerson(.95+lrnd()*.1);life.add(person);walkers.push({g:person,a,b,t:lrnd(),dir:1,speed:1.2/Math.max(4,a.distanceTo(b)),phase:lrnd()*9,kind:'crosswalk'});}
+for(let k=0;k<20;k++){const i=lifePick(roadNodes);if(!ADJ[i]||ADJ[i].length!==2)continue;const j=ADJ[i][0],dx=nx[j]-nx[i],dz=nz[j]-nz[i],L=Math.hypot(dx,dz)||1,side=lrnd()<.5?-1:1,off=(nw[i]+2.6)*side;
+ const px=nx[i]-dz/L*off,pz=nz[i]+dx/L*off;if(roadClearance(px,pz)<1)continue;const bench=new THREE.Mesh(new THREE.BoxGeometry(2.2,.16,.65),new THREE.MeshLambertMaterial({color:0x9a6b45}));bench.position.set(px,.48,pz);bench.rotation.y=Math.atan2(dx,dz);life.add(bench);
  const person=makePerson(.95);person.position.set(px,.42,pz);person.rotation.y=Math.atan2(-dz/L*side,dx/L*side);person.userData.limbs.forEach((l,q)=>l.rotation.x=q<2?-1.35:.15);life.add(person);}
 /* עננים, ציפורים, שמש/ירח וגשם */
 const clouds=new THREE.Group();life.add(clouds);
@@ -2526,16 +2704,29 @@ for(let k=0;k<18;k++){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({c
  g.position.set(-700+lrnd()*1400,150+lrnd()*90,-500+lrnd()*1000);g.userData={v:7+lrnd()*7,ph:lrnd()*9};birds.add(g);}
 const sunBall=new THREE.Mesh(new THREE.SphereGeometry(34,20,14),new THREE.MeshBasicMaterial({color:0xffd76a}));sunBall.position.set(-850,620,-700);life.add(sunBall);
 const moonBall=new THREE.Mesh(new THREE.SphereGeometry(25,20,14),new THREE.MeshBasicMaterial({color:0xf4f1df}));moonBall.position.set(760,590,-650);moonBall.visible=false;life.add(moonBall);
-const rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(7000*6);
-for(let i=0;i<7000;i++){const x=-260+lrnd()*520,y=lrnd()*180,z=-260+lrnd()*520;rainPos.set([x,y,z,x+.45,y+4.8,z],i*6);}
+const RAIN_N=16000,RAIN_H=230;
+const rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(RAIN_N*6);
+for(let i=0;i<RAIN_N;i++){
+  const x=(lrnd()-.5)*(M.W+500),z=(lrnd()-.5)*(M.H+500),y=lrnd()*RAIN_H*2;
+  rainPos.set([x,y,z,x+.7,y+5.2,z],i*6); // שתי רצועות גובה: נפילה רציפה בכל המפה
+}
 rainGeo.setAttribute('position',new THREE.Float32BufferAttribute(rainPos,3));
-const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xd6ecff,transparent:true,opacity:.8}));rain.visible=false;life.add(rain);
+const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xd6ecff,transparent:true,opacity:.62,depthWrite:false}));
+rain.visible=false;rain.frustumCulled=false;life.add(rain);
 let weather=0;
 $('tWeather').onclick=()=>{weather=(weather+1)%3;rain.visible=weather===2;clouds.visible=weather!==0;$('tWeather').classList.toggle('on',weather>0);$('tWeather').textContent=['מזג אוויר','מעונן','גשם'][weather];};
 $('tLife').onclick=()=>{life.visible=!life.visible;$('tLife').classList.toggle('on',life.visible);};
 /* מועדפים, הצעות חיפוש, השוואה, סיור, מדידה והדרכה */
 window.__favs=new Set(JSON.parse(localStorage.getItem('eladFavs')||'[]'));window.__favOnly=false;
-window.__toggleFav=name=>{__favs.has(name)?__favs.delete(name):__favs.add(name);localStorage.setItem('eladFavs',JSON.stringify([...__favs]));plist();};
+let toastTimer=null;
+window.__toast=msg=>{const el=$('toast');el.textContent=msg;el.classList.add('on');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),2600);};
+window.__toggleFav=name=>{
+  const on=!__favs.has(name); on?__favs.add(name):__favs.delete(name);
+  localStorage.setItem('eladFavs',JSON.stringify([...__favs])); plist();
+  __toast(on?`♥ ${name} נוסף למועדפים`:`${name} הוסר מהמועדפים`);
+  return on;
+};
 $('favOnly').onchange=e=>{__favOnly=e.target.checked;plist();};
 {const names=[...new Set([...PR.map(p=>p.name),...PR.map(p=>p.dev),...(RD.streets||[]),...BL.flatMap(b=>b.ad.map(a=>a[0]+' '+a[1]))])];
  $('suggest').innerHTML=names.slice(0,500).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');$('destQ').setAttribute('list','suggest');}
@@ -2543,21 +2734,87 @@ let compare=[];
 function showCompare(){const el=$('compare');if(compare.length<2){el.className='on';el.innerHTML='<b>השוואת פרויקטים</b><p>בחרו פרויקט נוסף מהכרטיס.</p>';return;}
  const [a,b]=compare.map(i=>PR[i]);el.className='on';el.innerHTML=`<b>השוואת פרויקטים</b><table><tr><th></th><th>${a.name}</th><th>${b.name}</th></tr><tr><td>יזם</td><td>${a.dev}</td><td>${b.dev}</td></tr><tr><td>שלב</td><td>${a.stage}</td><td>${b.stage}</td></tr><tr><td>בניינים</td><td>${a.blds.length}</td><td>${b.blds.length}</td></tr><tr><td>דירות</td><td>${a.unitsKnown?a.units:'—'}</td><td>${b.unitsKnown?b.units:'—'}</td></tr></table><button class="mini" onclick="document.getElementById('compare').className=''">סגירה</button>`;}
 new MutationObserver(()=>{const acts=document.querySelector('#card .acts');if(!acts||acts.dataset.enhanced||state.selP===null)return;acts.dataset.enhanced=1;const i=state.selP,p=PR[i];
- const add=(txt,fn)=>{const b=document.createElement('button');b.className='mini';b.textContent=txt;b.onclick=fn;acts.appendChild(b);};
- add(__favs.has(p.name)?'♥ במועדפים':'♡ מועדף',()=>{__toggleFav(p.name);});
- add('שיתוף',async()=>{const url=location.href.split('#')[0]+'#'+encodeURIComponent(p.name);try{await navigator.clipboard.writeText(url);}catch(e){}window.open(wa(`פרויקט ${p.name} באלעד החדשה: ${url}`),'_blank');});
+ const add=(txt,fn)=>{const b=document.createElement('button');b.className='mini';b.type='button';b.textContent=txt;b.onclick=fn;acts.appendChild(b);return b;};
+ const favBtn=add(__favs.has(p.name)?'♥ במועדפים':'♡ מועדף',()=>{
+   const on=__toggleFav(p.name); favBtn.textContent=on?'♥ במועדפים':'♡ מועדף';
+   favBtn.setAttribute('aria-pressed',String(on));
+ });
+ favBtn.setAttribute('aria-pressed',String(__favs.has(p.name)));
+ const shareBtn=add('שיתוף',async()=>{
+   setDeepLink(state.sel!==null&&BL[state.sel].ad.length
+     ?{address:BL[state.sel].ad[0][0]+' '+BL[state.sel].ad[0][1],project:p.name}
+     :{project:p.name});
+   const url=location.href;
+   try{
+     if(navigator.share){await navigator.share({title:'אלעד החדשה בתלת־ממד',text:`פרויקט ${p.name} באלעד החדשה`,url});__toast('הקישור שותף');}
+     else{await navigator.clipboard.writeText(url);__toast('הקישור הועתק — אפשר להדביק ולשלוח');}
+   }catch(e){
+     if(e&&e.name==='AbortError')return;
+     try{await navigator.clipboard.writeText(url);__toast('הקישור הועתק — אפשר להדביק ולשלוח');}
+     catch(e2){window.open(wa(`פרויקט ${p.name} באלעד החדשה: ${url}`),'_blank');__toast('נפתח וואטסאפ לשיתוף');}
+   }
+   shareBtn.textContent='✓ שותף';setTimeout(()=>shareBtn.textContent='שיתוף',2200);
+ });
  add('השוואה',()=>{if(!compare.includes(i))compare.push(i);if(compare.length>2)compare=compare.slice(-2);showCompare();});
  add('מבט רחוב',()=>flyTo(p.c,150,1.32,curAz()));}).observe($('card'),{childList:true,subtree:true});
 let tourTimer=null,tourIdx=0;
 $('tTour').onclick=()=>{if(tourTimer){clearInterval(tourTimer);tourTimer=null;$('tTour').classList.remove('on');$('tTour').textContent='סיור פרויקטים';return;}
  $('tTour').classList.add('on');$('tTour').textContent='עצירת סיור';const step=()=>{selectProject(order[tourIdx%order.length],true);tourIdx++;};step();tourTimer=setInterval(step,4200);};
-let measureOn=false,measurePts=[],measureLine=null;
-$('tMeasure').onclick=()=>{measureOn=!measureOn;measurePts=[];$('tMeasure').classList.toggle('on',measureOn);$('measureTag').style.display='none';if(measureLine){scene.remove(measureLine);measureLine=null;}};
-renderer.domElement.addEventListener('pointerup',e=>{if(!measureOn)return;const r=renderer.domElement.getBoundingClientRect();mv.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
- const t=-ray.ray.origin.y/ray.ray.direction.y;if(!isFinite(t)||t<0)return;const p=ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(t));measurePts.push(p);
- if(measurePts.length===2){const d=measurePts[0].distanceTo(measurePts[1]);const g=new THREE.BufferGeometry().setFromPoints([measurePts[0].clone().setY(1),measurePts[1].clone().setY(1)]);
-  measureLine=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xE8742A}));scene.add(measureLine);
-  const tag=$('measureTag');tag.textContent=Math.round(d)+' מטר';tag.style.display='block';tag.style.left=e.clientX+'px';tag.style.top=e.clientY+'px';measurePts=[];}});
+let measureOn=false,measurePts=[],measureGroup=null,measureDown=null;
+window.__measureOn=false;
+function clearMeasure(){
+  measurePts=[]; $('measureTag').style.display='none';
+  if(measureGroup){scene.remove(measureGroup);measureGroup.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose();});measureGroup=null;}
+}
+function setMeasure(on){
+  measureOn=on; window.__measureOn=on;
+  document.body.classList.toggle('measuring',on);
+  $('tMeasure').classList.toggle('on',on);
+  $('tMeasure').textContent=on?'סיום מדידה':'מדידת מרחק';
+  clearMeasure();
+  if(on)__toast('מדידה: לחצו נקודה ראשונה במפה');
+}
+$('tMeasure').onclick=()=>setMeasure(!measureOn);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&measureOn)setMeasure(false);});
+function drawMeasure(){
+  if(measureGroup){scene.remove(measureGroup);measureGroup=null;}
+  if(!measurePts.length)return;
+  measureGroup=new THREE.Group();
+  const mat=new THREE.MeshBasicMaterial({color:0xE8742A,depthTest:false});
+  measurePts.forEach(pt=>{
+    const pin=new THREE.Mesh(new THREE.SphereGeometry(2.2,18,12),mat);
+    pin.position.copy(pt).setY(2.2);pin.renderOrder=20;measureGroup.add(pin);
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,4.4,8),mat);
+    stem.position.copy(pt).setY(2.2);stem.renderOrder=20;measureGroup.add(stem);
+  });
+  if(measurePts.length===2){
+    const a=measurePts[0].clone().setY(2.2),b=measurePts[1].clone().setY(2.2);
+    const len=a.distanceTo(b),mid=a.clone().add(b).multiplyScalar(.5);
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,len,10),mat);
+    bar.position.copy(mid);bar.renderOrder=20;
+    bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());
+    measureGroup.add(bar);
+    const tag=$('measureTag');
+    tag.textContent='מרחק: '+Math.round(len)+' מטר · לחיצה נוספת למדידה חדשה';
+    tag.style.display='block';
+    window.__measureMid=mid;
+    __toast('המרחק הוא '+Math.round(len)+' מטר');
+  }
+  scene.add(measureGroup);
+}
+renderer.domElement.addEventListener('pointerdown',e=>{measureDown=[e.clientX,e.clientY];},true);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!measureOn)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(measureDown&&Math.hypot(e.clientX-measureDown[0],e.clientY-measureDown[1])>6)return; // גרירה, לא נקודה
+  const r=renderer.domElement.getBoundingClientRect();
+  mv.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
+  const t=-ray.ray.origin.y/ray.ray.direction.y;if(!isFinite(t)||t<0)return;
+  const pt=ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(t));pt.y=0;
+  if(measurePts.length>=2)measurePts=[];
+  measurePts.push(pt);drawMeasure();
+  if(measurePts.length===1)__toast('נקודה ראשונה סומנה — לחצו נקודה שנייה');
+},true);
 $('autoNight').onchange=e=>{if(e.target.checked){const h=new Date().getHours();setNight(h>=18||h<6);}};
 if(!localStorage.getItem('eladGuide'))$('guide').classList.add('on');
 $('guideOk').onclick=()=>{localStorage.setItem('eladGuide','1');$('guide').classList.remove('on');};
@@ -2565,7 +2822,7 @@ function updateLife(dt,now){
  if(!life.visible)return;
  walkers.forEach(w=>{w.t+=w.dir*w.speed*dt;if(w.t>1){w.t=1;w.dir=-1;}if(w.t<0){w.t=0;w.dir=1;}
   let pa=w.a,pb=w.b,sk=w.t;
-  if(w.pts&&w.pts.length>1){const lens=[0];for(let q=1;q<w.pts.length;q++)lens.push(lens[q-1]+w.pts[q].distanceTo(w.pts[q-1]));const dist=w.t*lens[lens.length-1];let seg=1;while(seg<lens.length-1&&dist>lens[seg])seg++;pa=w.pts[seg-1];pb=w.pts[seg];sk=(dist-lens[seg-1])/Math.max(.001,lens[seg]-lens[seg-1]);}
+  if(w.pts&&w.pts.length>1){const lens=w.lens||[0];const dist=w.t*lens[lens.length-1];let seg=1;while(seg<lens.length-1&&dist>lens[seg])seg++;pa=w.pts[seg-1];pb=w.pts[seg];sk=(dist-lens[seg-1])/Math.max(.001,lens[seg]-lens[seg-1]);}
   w.g.position.lerpVectors(pa,pb,sk);w.g.position.y=0;
   const dx=(pb.x-pa.x)*w.dir,dz=(pb.z-pa.z)*w.dir;w.g.rotation.y=Math.atan2(dx,dz);
   w.g.userData.limbs.forEach((l,k)=>l.rotation.x=Math.sin(now*.008+w.phase+(k%2?Math.PI:0))*.55);});
@@ -2576,7 +2833,7 @@ function updateLife(dt,now){
  trafficLights.forEach(t=>{const ph=((now*.001+t.off)%9);const on=ph<4?2:ph<5?1:0;t.mats.forEach((m,k)=>m.color.setHex(k===on?[0xff3b30,0xffcc00,0x2ecc71][k]:0x222222));});
  const jet=life.getObjectByName('fountainJet');if(jet){jet.scale.y=1+Math.sin(now*.006)*.12;jet.rotation.y+=dt*.7;}
  sunBall.visible=!NIGHT.on;moonBall.visible=NIGHT.on;
- if(rain.visible){rain.position.set(ctl.target.x,0,ctl.target.z);const a=rainGeo.attributes.position;for(let i=0;i<a.count;i+=2){let y=a.getY(i)-dt*95;if(y<0)y=180;a.setY(i,y);a.setY(i+1,y+4.8);}a.needsUpdate=true;}
+ if(rain.visible){rain.position.y=-((now*.095)%RAIN_H);rain.position.x=Math.sin(now*.00008)*18;}
 }
 
 /* ---------- הפעלה ---------- */
@@ -2590,17 +2847,28 @@ function ready(){ $('loading').style.opacity=0; setTimeout(()=>$('loading').remo
     const az=+(QS.get('az')||0.35), d=+(QS.get('d')||1750), pol=+(QS.get('pol')||.78);
     const t=new THREE.Vector3(+(QS.get('x')||120),0,+(QS.get('z')||60));
     cam.position.set(t.x+Math.sin(az)*Math.sin(pol)*d,Math.cos(pol)*d,t.z+Math.cos(az)*Math.sin(pol)*d); ctl.target.copy(t); ctl.update(); return; }
-  innerWidth>760?flyTo(new THREE.Vector3(150,0,90),2050,.7):flyTo(new THREE.Vector3(0,0,0),2700,.55,-Math.PI/2); setTimeout(()=>$('hint').style.opacity=0,9000); }
+  if(!openDeepLink()) innerWidth>760?flyTo(new THREE.Vector3(150,0,90),2050,.7):flyTo(new THREE.Vector3(0,0,0),2700,.55,-Math.PI/2); setTimeout(()=>$('hint').style.opacity=0,9000); }
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 let lastT=performance.now();
 function loop(now){
-  requestAnimationFrame(loop); const dt=Math.max(0,Math.min(.05,(now-lastT)/1000)); lastT=now;
-  moveCars(dt); updateLife(dt,now); if(drive.car&&(drive.car.userData.wheels))drive.car.userData.wheels.forEach(w=>w.rotation.x+=(drive.mode==='route'?8:drive.speed)*dt/.35);
+  requestAnimationFrame(loop);
+  const rawDt=Math.max(0,Math.min(.5,(now-lastT)/1000)); lastT=now; // זמן אמיתי, גם אם פריים התעכב
+  const dt=Math.min(.05,rawDt);
+  moveCars(Math.min(.1,rawDt)); updateLife(Math.min(.1,rawDt),now);
+  const driveDt=rawDt*(drive.mode==='route'?drive.rate:1);
+  if(drive.car&&(drive.car.userData.wheels))drive.car.userData.wheels.forEach(w=>w.rotation.x+=((drive.mode==='route'?(drive.v||0):drive.speed)*driveDt)/.35);
   if(anim){let k=Math.min(1,(now-anim.t0)/anim.d); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     cam.position.lerpVectors(anim.p0,anim.p1,k); ctl.target.lerpVectors(anim.t0v,anim.t1,k); if(k>=1) anim=null;}
   momentum();
-  if(drive.mode) updateDrive(dt); else ctl.update();
+  if(drive.mode){
+    // תת־צעדים קבועים: המהירות לא תלויה בקצב הפריימים, ו־×4 לא קופץ דרך פניות
+    let left=driveDt; while(left>0){const step=Math.min(.033,left); updateDrive(step); left-=step; if(!drive.mode)break;}
+  } else ctl.update();
   renderer.render(scene,cam); labels();
+  if(window.__measureOn&&window.__measureMid&&measurePts.length===2){
+    const v=window.__measureMid.clone().project(cam),tag=$('measureTag');
+    tag.style.left=((v.x+1)/2*innerWidth)+'px';tag.style.top=((1-v.y)/2*innerHeight)+'px';
+  }
   needle.style.transform=`rotate(${-curAz()*180/Math.PI}deg)`;
 }
 requestAnimationFrame(loop);
